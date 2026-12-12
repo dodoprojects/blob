@@ -2,14 +2,16 @@
 
 A pixel-art alien blob game: buy, merge, care for and sell little blobs. This repo puts the test build online at **blob.dodoprojects.co.uk**, behind one shared password for testers.
 
-Each tester's progress is saved in their own browser, so testers don't see each other's blobs.
+Testers sign in with the shared password plus their own name and a PIN they choose the first time. Each tester's game is saved on the server (and in their browser), so clearing the browser or switching device loses nothing, and testers never see each other's blobs.
+
+Saves live in `/srv/blob/data/saves/` (one file per tester, plus a `.bak` of the save before it). The previous version is kept automatically, and an older copy from another device can never overwrite a newer one.
 
 ## What's in here
 
 | File | What it does |
 |---|---|
 | `public/index.html` | The whole game, in one file |
-| `server.js` | A tiny server: shows the password page, then the game |
+| `server.js` | A tiny server: the sign-in page, the game, and saving each tester's game |
 | `auth.js`, `manage.js` | The password and the admin commands |
 | `blob.service` | Tells Linux how to run the server |
 | `server/` | Auto-deploy for `main` (the shared script, now knowing about blob too) |
@@ -55,6 +57,8 @@ Note: the setup installs this repo's copy of the shared `autodeploy` script, whi
 ```
 sudo -u blobapp node /srv/blob/manage.js set-password   # new password (signs everyone out)
 sudo -u blobapp node /srv/blob/manage.js sign-out-all   # sign everyone out, same password
+sudo -u blobapp node /srv/blob/manage.js list-testers   # who has played, and when they last saved
+sudo -u blobapp node /srv/blob/manage.js reset-pin NAME # a tester forgot their PIN: they choose a new one next time
 ```
 
 ## Useful commands

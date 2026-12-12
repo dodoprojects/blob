@@ -215,10 +215,27 @@ const THEMES = {
 const THEME_ORDER = ['pod','jungle','desert','snow','reef','cave'];
 
 /* ================= state ================= */
-const KEY = 'pocketblobs.v1';
+// When played on the test server, the server tells us who's playing and hands over their
+// saved game, and every save is also sent back to the server (so clearing the browser loses nothing).
+const SERVER = (typeof window!=='undefined'&&window.BLOB_SERVER)||null;
+const KEY = 'pocketblobs.v1'+(SERVER?':'+SERVER.id:'');
 let memSave = null;
-function load(){ try{ const s=localStorage.getItem(KEY); if(s) return JSON.parse(s);}catch(e){} return memSave?JSON.parse(memSave):null; }
-function save(){ const s=JSON.stringify(S); memSave=s; try{ localStorage.setItem(KEY,s);}catch(e){} }
+function load(){
+  let local=null; try{ const s=localStorage.getItem(KEY); if(s) local=JSON.parse(s); }catch(e){}
+  if(!local&&memSave) local=JSON.parse(memSave);
+  const remote=SERVER&&SERVER.save;
+  if(remote&&(!local||(remote.savedAt||0)>(local.savedAt||0))) return remote;
+  return local;
+}
+let pushT=0, pushing=false, pushAgain=false;
+function pushSave(now){
+  if(!SERVER) return;
+  if(pushing){ pushAgain=true; return; }
+  const go=()=>{ pushT=0; pushing=true; fetch('/api/save',{method:'PUT',headers:{'Content-Type':'application/json'},body:memSave,keepalive:memSave.length<60000,credentials:'same-origin'})
+    .then(r=>{ if(r.status===401) location.reload(); }).catch(()=>{}).finally(()=>{ pushing=false; if(pushAgain){ pushAgain=false; pushSave(); } }); };
+  if(now){ clearTimeout(pushT); go(); } else if(!pushT) pushT=setTimeout(go,4000);
+}
+function save(now){ S.savedAt=Date.now(); const s=JSON.stringify(S); memSave=s; try{ localStorage.setItem(KEY,s);}catch(e){} pushSave(now); }
 let uid=1;
 function newState(){ return {v:3, coins:250, food:8, owned:['pod'], habitats:[{id:'h1',theme:'pod',toys:[]}], cur:'h1', incubators:[null], blobs:[], dex:{}, market:null, wanted:null, lastTick:Date.now(), hintFeed:true, sold:0, merges:0}; }
 let S = load() || newState();
@@ -1299,7 +1316,8 @@ function openAbout(){
     <div class="fr inset row" style="padding:6px 8px"><div><div class="cap" style="color:var(--gold)">TEST MODE</div><div class="small muted">Unlimited coins and supplies</div></div>
       <button class="btn ${S.testMode?'g':''}" id="testBtn">${S.testMode?'ON':'OFF'}</button></div>
     ${S.testMode?'<button class="btn" id="testReveal">PREVIEW SPECIAL REVEAL</button>':''}
-    <div class="small muted">Blobs sold: ${S.sold} · Merges: ${S.merges}. Progress saves in this browser.</div>
+    <div class="small muted">Blobs sold: ${S.sold} · Merges: ${S.merges}. ${SERVER?`Playing as <b>${esc(SERVER.name)}</b>. Progress saves to the server.`:'Progress saves in this browser.'}</div>
+    ${SERVER?'<a class="btn" href="/logout" style="text-align:center;text-decoration:none">SIGN OUT</a>':''}
     <button class="btn" id="reset" style="color:var(--red)">START OVER</button>`);
   d.querySelector('#x').onclick=closeSheet;
   const tr=d.querySelector('#testReveal'); if(tr) tr.onclick=()=>{ closeSheet(); const sp=SPECIAL_LIST[Math.floor(Math.random()*SPECIAL_LIST.length)]; revealSpecial({id:'x',name:'Your blob',pattern:sp,colour:'Aqua',hab:'none'}); };
@@ -1329,7 +1347,8 @@ if(!S.hintNeeds){ S.hintNeeds=true; save(); if(!S.hintFeed) setTimeout(()=>toast
 setInterval(tick,1000);
 setInterval(save,10000);
 window.addEventListener('resize',()=>setupStage());
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') save(); else tick(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') save(true); else tick(); });
+window.addEventListener('pagehide',()=>{ if(SERVER&&memSave&&navigator.sendBeacon) navigator.sendBeacon('/api/save',new Blob([memSave],{type:'application/json'})); });
 
 </script>
 </body>
