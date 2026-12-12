@@ -1,0 +1,23 @@
+# Tells Linux how to run the Pocket Blobs test server in the background and restart it if it stops.
+[Unit]
+Description=Pocket Blobs test server
+After=network.target
+
+[Service]
+User=blobapp
+Group=blobapp
+WorkingDirectory=/srv/blob
+Environment=PORT=3004
+ExecStart=/usr/bin/node /srv/blob/server.js
+Restart=on-failure
+RestartSec=3
+
+# Lock the app down: it can only write to its own data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/blob/data
+
+[Install]
+WantedBy=multi-user.target

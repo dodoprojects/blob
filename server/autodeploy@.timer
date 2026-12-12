@@ -1,0 +1,11 @@
+# Runs the auto-deploy check for one app every minute.
+[Unit]
+Description=Check GitHub for new %i code every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

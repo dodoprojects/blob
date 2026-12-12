@@ -1,0 +1,9 @@
+# Checks GitHub and deploys one app (%i = gym or life). Started by autodeploy@.timer.
+[Unit]
+Description=Auto-deploy %i from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/autodeploy %i
