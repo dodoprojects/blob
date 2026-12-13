@@ -25,6 +25,7 @@
   --px:'Press Start 2P', monospace; --body:'Pixelify Sans', system-ui, sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#07061A;color:var(--txt);font-family:var(--body);font-size:17px;line-height:1.3;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 img,canvas,svg{image-rendering:pixelated;image-rendering:crisp-edges}
 button{font:inherit;color:inherit}
@@ -120,6 +121,19 @@ button{font:inherit;color:inherit}
 main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .floatnum{position:absolute;z-index:80;font-family:var(--px);font-size:10px;pointer-events:none;animation:floatUp .9s ease-out forwards;text-shadow:0 2px 0 var(--deep)}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.offs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.off{position:relative;width:58px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line)}
+.off.new{box-shadow:inset 0 0 0 2px var(--gold)}
+.off .num{font-size:8px}
+.off .nw{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:6px;background:var(--gold);color:#2E2000;padding:2px 3px;z-index:1}
+.off.mys .q{height:40px;display:flex;align-items:center;font-family:var(--px);font-size:18px;color:var(--mut)}
+.newtag{font-family:var(--px);font-size:7px;background:var(--gold);color:#2E2000;padding:2px 4px}
+.hov{flex-shrink:0;position:relative;padding:0;overflow:hidden;cursor:pointer;color:inherit;font:inherit;text-align:left;width:100%}
+.hov .scn{height:86px;background-size:300px auto;background-position:center 42%;background-repeat:no-repeat;image-rendering:pixelated;display:flex;align-items:flex-end;padding:0 6px 4px;gap:0}
+.hov .scn img,.hov .scn canvas{margin-right:-12px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.hov .info{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px}
+.hov .t{font-family:var(--px);font-size:9px}
+.hov .alert{width:10px;height:10px;background:var(--red);display:inline-block;margin-left:6px;animation:blinkT 1s steps(2) infinite}
 .dbtn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .dustbtn{background:none;border-image-source:var(--f-sel)!important}
 .inst{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:60;padding:10px 12px;display:flex;gap:10px;align-items:center;animation:gIn .4s ease-out}
@@ -149,6 +163,7 @@ main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .title .ldt{font-family:var(--px);font-size:8px;color:var(--mut)}
 .title .ver{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);font-family:var(--px);font-size:8px;color:var(--dim)}
 /* goals */
+.goal[hidden],.inst[hidden],.hov[hidden],.minc[hidden]{display:none!important}
 .goal{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:6;max-width:min(280px,calc(100% - 132px));display:flex;gap:8px;align-items:center;padding:5px 8px;cursor:pointer;animation:gIn .4s ease-out}
 .goal .gn{font-family:var(--px);font-size:8px;color:var(--gold);white-space:nowrap}
 .goal .gt{font-size:15px;line-height:1.15}
@@ -384,6 +399,7 @@ const TIMING={
   hatchPattern:{Plain:1,Polka:1.2,Tiger:1.5,Fluffy:1.6,Cosmic:2}, hatchSpecial:2, hatchMax:2*60*MIN,
   grow:45*MIN, firstGrow:2*MIN, growCareBoost:1.5, // well-fed, happy babies grow 1.5x faster
   love:150*MIN, market:30*MIN, gameRest:10*MIN,
+  delivery:{sup:3*MIN, toyBase:8*MIN, toyPerCoin:4000, blobBase:8*MIN, blobPerCoin:5000, max:45*MIN}, // shop orders take a while to arrive
   drain:{food:240, babyFood:120, clean:360, fun:120} }; // minutes from full to empty
 const MERGE_MS = TIMING.firstHatch, GROW_MS = TIMING.grow, HAPPY_DRAIN_MS = 60*60*1000, MERGE_COST = 20;
 /* ---- Stardust: the rare currency, for special things like hatching straight away ---- */
@@ -799,6 +815,12 @@ function chooseAction(b,a,W){
   if(!b.adult){ // babies tag along behind a grown-up
     const ad=HB().filter(o=>o.adult&&!actorFor(o).toy); if(ad.length&&r<.5){ const p=ad.find(o=>o.id===a.parent)||ad[Math.floor(Math.random()*ad.length)]; a.parent=p.id; const pa=actorFor(p);
       a.tx=Math.min(W.x1,Math.max(W.x0,pa.x+(pa.flip?14:-14))); a.ty=Math.min(W.y1,Math.max(W.y0,pa.y+3)); a.state='walk'; a.t=0; a.hopT=0; return; } }
+  if(!b.adult){ const r3=Math.random(), tr0=traitOf(b);
+    if(r3<.16&&curHab().toys.some(z=>z.kind==='hover')&&tryToy(b,a)) return;
+    const ball=curHab().toys.find(z=>z.kind==='ball'&&!toyUsers(z).length&&!(toyRt[z.id]&&toyRt[z.id].fly));
+    if(ball&&r3<.32){ a.pushBall=ball.id; a.pushes=2+Math.floor(Math.random()*2); const side=a.x>=ball.x?1:-1; a.tx=ball.x+side*7; a.ty=ball.y+1; a.state='walk'; a.t=0; a.hopT=0; return; }
+    const naughty=(tr0==='Playful'||tr0==='Bouncy')?.48:.42;
+    if(r3<naughty){ const vic=HB().filter(o=>o.adult&&!actorFor(o).toy&&!actorFor(o).lift&&!['sleep','hatbox'].includes(actorFor(o).state)); if(vic.length){ const o=vic[Math.floor(Math.random()*vic.length)]; a.prey=o.id; a.state='sneak'; a.t=0; a.emote={k:'excl',until:now+700}; return; } } }
   if(foodLvl(b)<25&&r<.3) return startSleep(a,6000);
   const tr=traitOf(b), r2=Math.random();
   if(tr==='Sleepy'&&r2<.22) return startSleep(a,7000+Math.random()*7000);
@@ -834,7 +856,7 @@ function toySpot(t,role,duo){
     default: return [t.x+(Math.random()<.5?-13:13)*ES,t.y+1];
   } }
 function tryToy(b,a){
-  const free=curHab().toys.filter(z=>z.kind!=='hatbox'&&!toyUsers(z).length); if(!free.length) return false;
+  const free=curHab().toys.filter(z=>z.kind!=='hatbox'&&!toyUsers(z).length&&(b.adult||z.kind==='hover')); if(!free.length) return false;
   const tz=free[Math.floor(Math.random()*free.length)], T=TOYS[tz.kind]; let partner=null;
   if(T.players>1){ const c=HB().filter(o=>o.id!==b.id&&o.adult&&!isSad(o)&&actorFor(o).state==='idle'&&!actorFor(o).toy);
     if(c.length&&(T.need===2||Math.random()<.6)) partner=c[Math.floor(Math.random()*c.length)]; }
@@ -914,6 +936,29 @@ function step(dt,now){
         const pa=a.partner&&actors[a.partner]; if(!pa||pa.toy!==a.toy){ leaveToy(b,a); break; }
         a.flip=pa.x<a.x; a.hop=a.t>500?Math.abs(Math.sin(a.t/130))*4:0; if(a.t>400&&!a.saw){ a.saw=true; a.emote={k:'excl',until:now+900}; }
         if(a.t>a.delay){ a.saw=false; a.hop=0; a.state='walk'; a.t=0; a.hopT=0; } break; }
+      case 'push': { // too small to kick it, so just shove the ball along
+        const tz=curHab().toys.find(z=>z.id===a.pushBall); const rt=tz&&(toyRt[tz.id]||(toyRt[tz.id]={}));
+        if(!tz||toyUsers(tz).length||rt.fly){ a.pushBall=null; a.state='idle'; a.t=0; a.wait=800; break; }
+        a.flip=tz.x<a.x; const dir=a.flip?-1:1;
+        if(a.t<260){ a.ox=-dir*Math.min(2,a.t/80); } // lean back...
+        else if(!a.shoved){ a.shoved=true; a.ox=dir; rt.vx=dir*(26+Math.random()*16); a.hop=2; sfx('bonk'); if(Math.random()<.5) a.emote={k:'note',until:now+900}; }
+        else if(a.t>700){ a.ox=0; a.shoved=false; a.pushes--; if(a.pushes>0){ a.tx=Math.max(W.x0,Math.min(W.x1,tz.x+rt.vx*.9-dir*7)); a.ty=tz.y+1; a.state='walk'; a.t=0; a.hopT=0; } else { a.pushBall=null; a.state='idle'; a.t=0; a.wait=1200+Math.random()*2000; setLvl(b,'funAt',funLvl(b)+6); } }
+        break; }
+      case 'sneak': { // a naughty baby scampers over to a grown-up...
+        const o=S.blobs.find(z=>z.id===a.prey), oa=o&&actors[o.id];
+        if(!o||!oa||o.hab!==b.hab||oa.toy||oa.lift||a.t>7000){ a.prey=null; a.state='idle'; a.t=0; a.wait=800; break; }
+        const dx=oa.x-a.x, dy=(oa.y+.5)-a.y, d=Math.hypot(dx,dy); a.flip=dx<0; a.hop=Math.abs(Math.sin(a.t/110))*2.5;
+        const sp=(b.adult?.03:.05)*dt; if(d>sp+1){ a.x+=dx/d*sp; a.y+=dy/d*sp; }
+        else { a.state='onhead'; a.t=0; a.hop=0; oa.state='idle'; oa.t=0; oa.wait=2600; oa.emote={k:'excl',until:now+600}; sfx('boing'); }
+        break; }
+      case 'onhead': { // ...and bounces on its head. The grown-up is not amused
+        const o=S.blobs.find(z=>z.id===a.prey), oa=o&&actors[o.id];
+        if(!o||!oa||oa.toy){ a.lift=0; a.prey=null; a.state='idle'; a.t=0; a.wait=800; break; }
+        oa.state='idle'; oa.t=0; a.x=oa.x+oa.ox; a.y=oa.y+.5; a.flip=oa.flip;
+        a.lift=(FOOT-6+(oa.hop||0)); a.hop=Math.abs(Math.sin(a.t/150))*5;
+        if(a.t>500&&!a.annoyed){ a.annoyed=true; oa.emote={k:'angry',until:now+1600}; setLvl(o,'funAt',Math.max(0,funLvl(o)-12)); stat('pounces'); }
+        if(a.t>1800){ a.annoyed=false; a.lift=0; a.hop=0; const [fx,fy]=nearFree(a.x+(Math.random()<.5?-12:12),a.y+3); a.x=fx; a.y=fy; a.state='idle'; a.t=0; a.wait=1500+Math.random()*2500; a.prey=null; a.emote={k:'note',until:now+1000}; setLvl(b,'funAt',funLvl(b)+10); oa.wait=600; }
+        break; }
       case 'hatbox': { // rummage in the box, then pop the hat on (or put it back)
         const hb=curHab().toys.find(z=>z.id===a.hatBox); if(!hb){ a.hatGoal=null; a.state='idle'; a.t=0; a.wait=800; break; }
         const rt=toyRt[hb.id]||(toyRt[hb.id]={}); if(a.t<650){ rt.rummage=now+120; a.ox=(Math.floor(a.t/90)%2?1:-1); }
@@ -932,7 +977,7 @@ function step(dt,now){
         else if(a.t>12000){ const pb=S.blobs.find(z=>z.id===a.partner); leaveToy(b,a); if(pb) leaveToy(pb,pa); }
         break; }
       case 'walk': {
-        const HOP=b.adult?440:300, len=(b.adult?7:4)*(a.slow?.5:1)*(.2+ES*.8);
+        const HOP=b.adult?440:260, len=(b.adult?7:6)*(a.slow?.5:1)*(.2+ES*.8);
         a.hopT+=dt; const k=Math.min(1,a.hopT/HOP); a.hop=Math.sin(k*Math.PI)*(b.adult?4:2.5);
         const dx=a.tx-a.x, dy=a.ty-a.y, dist=Math.hypot(dx,dy); if(Math.abs(dx)>.5) a.flip=dx<0;
         const sp=len/HOP*dt;
@@ -942,7 +987,7 @@ function step(dt,now){
             if(inside||!blocked(nx,ny,ig)){ a.x=nx; a.y=ny; moved=true; break; } }
           if(!moved){ a.stuck=(a.stuck||0)+dt; if(a.stuck>1200){ a.stuck=0; if(a.toy) leaveToy(b,a); const [fx,fy]=nearFree(a.x,a.y); a.tx=fx; a.ty=fy; a.ghost=true; a.state='walk'; } } else a.stuck=0; }
         if(a.hopT>=HOP+60){ a.hopT=0; a.land=90; a.hop=0;
-          if(dist<=sp+1||(a.hatGoal&&dist<7)){ a.slow=false; a.ghost=false; if(a.hatGoal){ a.state='hatbox'; a.t=0; const hb=curHab().toys.find(z=>z.id===a.hatBox); if(hb) a.flip=hb.x<a.x; } else if(a.toy&&toyOf(a)){ a.x=a.tx; a.y=a.ty; a.state='ready'; a.t=0; }
+          if(dist<=sp+1||(a.hatGoal&&dist<7)||(a.pushBall&&dist<9)){ a.slow=false; a.ghost=false; if(a.hatGoal){ a.state='hatbox'; a.t=0; const hb=curHab().toys.find(z=>z.id===a.hatBox); if(hb) a.flip=hb.x<a.x; } else if(a.pushBall){ a.state='push'; a.t=0; } else if(a.toy&&toyOf(a)){ a.x=a.tx; a.y=a.ty; a.state='ready'; a.t=0; }
             else { a.state='idle'; a.t=0; a.wait=1500+Math.random()*4500; } } }
         break; }
       case 'chase': case 'flee': { const o=S.blobs.find(x=>x.id===a.target); const oa=o&&actors[o.id]; if(!oa||a.t>3200){ a.state='wiggle'; a.t=0; a.emote={k:'note',until:now+1100}; break; }
@@ -1004,7 +1049,7 @@ function step(dt,now){
     b.fx=Math.min(1,Math.max(0,(a.x-W.x0)/Math.max(1,(W.x1-W.x0)))); b.fy=Math.min(1,Math.max(0,(a.y-W.y0)/Math.max(1,(W.y1-W.y0))));
   }
   { const hb=HB(); for(let i=0;i<hb.length;i++) for(let j=i+1;j<hb.length;j++){ const A=actors[hb[i].id], Bb=actors[hb[j].id]; if(!A||!Bb||A.lift||Bb.lift) continue;
-      if(['play','ready','love','squabble','dance'].includes(A.state)||['play','ready','love','squabble','dance'].includes(Bb.state)) continue;
+      if(['play','ready','love','squabble','dance','sneak','onhead'].includes(A.state)||['play','ready','love','squabble','dance','sneak','onhead'].includes(Bb.state)) continue;
       const rx=((hb[i].adult?11:7)+(hb[j].adult?11:7)-4)*ES, dx=Bb.x-A.x, dy=Bb.y-A.y;
       if(Math.abs(dx)<rx&&Math.abs(dy)<3){ const push=(rx-Math.abs(dx))*Math.min(1,dt/120)*.5, sgn=dx>=0?1:-1;
         const Wf=walkRect(), inX=x=>x>=Wf.x0&&x<=Wf.x1;
@@ -1195,7 +1240,7 @@ function rescueCheck(){
   if(tab==='habitat'){ const a=actorFor(b); a.pop=400; } toast(`A stray blob called ${b.name} wandered in looking for a home! Here are 20 coins to help.`,'heart'); }
 function growRate(b,now=Date.now()){ return foodLvl(b,now)<=0?.25:happy(b)>=70?TIMING.growCareBoost:1; }
 function tick(){
-  try{ goalTick(); rescueCheck(); neglectCheck(); maybeOfferInstall(); if(!document.querySelector('.scrim')&&!document.querySelector('.racefs')) dailyGift(); }catch(e){}
+  try{ deliveryTick(); goalTick(); rescueCheck(); neglectCheck(); maybeOfferInstall(); if(!document.querySelector('.scrim')&&!document.querySelector('.racefs')) dailyGift(); }catch(e){}
   const now=Date.now(); const dt=Math.max(0,now-S.lastTick); S.lastTick=now; const events=[];
   for(const b of S.blobs){ if(b.adult) continue; b.grown+=dt*growRate(b,now);
     if(b.grown>=growTarget(b)){ b.adult=true; stat('grown'); setLvl(b,'fedAt',Math.max(50,foodLvl(b,now)),now); const isNew=discover(b); events.push([b,isSpecial(b.pattern)?`WOW! ${b.name} grew up into a one-of-a-kind ${b.pattern.toUpperCase()} blob!`:`${b.name} grew up! It's a ${b.colour} ${b.pattern}${isNew?' — new in your Blobdex!':''}`]); } }
@@ -1222,6 +1267,7 @@ document.getElementById('screenClose').onclick=()=>setTab('habitat');
 document.getElementById('feedAll').onclick=feedAll;
 document.getElementById('washAll').onclick=washAll;
 document.getElementById('menuBtn').onclick=openMenu;
+{ const pl=document.querySelector('.hud .plate'); if(pl){ pl.style.cursor='pointer'; pl.setAttribute('role','button'); pl.onclick=()=>{ sfx('ui'); openHomes(); }; } }
 document.getElementById('dustIcon').innerHTML=`<img src="${STAR_SRC}" width="14" height="14" alt="" style="image-rendering:pixelated;display:block">`;
 document.getElementById('dustPill').onclick=()=>{ sfx('ui'); openDust(); };
 document.getElementById('invFoodIc').innerHTML=iconImg('food',1.4);
@@ -1308,7 +1354,8 @@ function updateLive(){
       info.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{ const x=S.blobs.find(z=>z.id===b.dataset.pet); if(x) pet(x,actorFor(x)); }); } }
   }
   if(tab==='merge'){ document.querySelectorAll('[data-inc]').forEach(el=>{ const x=S.incubators[+el.dataset.inc]; if(!x) return; if(now<x.readyAt){ el.querySelector('.tm').textContent=fmtTime(x.readyAt-now); el.querySelector('.bar>div').style.width=Math.min(100,(1-(x.readyAt-now)/MERGE_MS)*100)+'%'; } else if(!el.dataset.ready) renderMerge(); }); }
-  if(tab==='market'){ const el=document.getElementById('restock'); if(el&&S.market) el.textContent='NEW STOCK IN '+fmtTime(S.market.refreshAt-now).toUpperCase(); }
+  if(tab==='market'){ for(const d of deliveries()){ const r=document.querySelector(`[data-del="${d.id}"] .tm`); if(r) r.textContent=fmtTime(d.at-now); }
+    const el=document.getElementById('restock'); if(el&&S.market) el.textContent='NEW STOCK IN '+fmtTime(S.market.refreshAt-now).toUpperCase(); }
   if(openBlobId) fillBlobLive();
   if(dockId) fillDock();
 }
@@ -1461,11 +1508,14 @@ function renderMerge(){
   let mid, info='';
   if(A&&B){ const o=mixOdds(A,B); const cols=Object.entries(o.col).sort((x,y)=>y[1]-x[1]); const pats=Object.entries(o.pat).sort((x,y)=>y[1]-x[1]); const topCol=cols[0][0];
     const a=statsOf(A),b2=statsOf(B), so={}; for(const [k] of STATS) so[k]=Math.round((a[k]+b2[k])/2+1.5);
-    mid=`<div class="mmid"><span class="cap" style="color:var(--mint)">BABY</span>${blobImg(topCol,pats[0][0],true,40)}</div>`;
-    info=`<div class="modds">
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:4px 10px">${cols.slice(0,3).map(([c,p])=>`<span style="display:inline-flex;align-items:center;gap:4px"><span class="chip" style="background:${SWATCH[c]}"></span>${c}<span class="num" style="font-size:8px;color:var(--mint)">${Math.round(p*100)}%</span></span>`).join('')}</div>
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:4px 10px">${pats.slice(0,3).map(([p,pr])=>`<span>${p} <span class="num" style="font-size:8px;color:var(--mint)">${Math.round(pr*100)}%</span></span>`).join('')}${o.mut?`<span class="muted">New <span class="num" style="font-size:8px;color:var(--gold)">${Math.round(o.mut*100)}%</span></span>`:''}</div>
-      ${statChips(so)}</div>`; }
+    mid=`<div class="mmid"><span style="font-family:var(--px);font-size:16px;color:var(--mint)">+</span></div>`;
+    const outs=[]; for(const [c,pc] of cols) for(const [pt,pp] of pats) outs.push({c,p:pt,pr:pc*pp}); outs.sort((x,y)=>y.pr-x.pr);
+    const mutCol=cols[0][0];
+    info=`<div class="cap" style="justify-content:center">POSSIBLE BABIES</div>
+      <div class="offs">${outs.slice(0,7).map(o=>`<div class="off ${dexHas(o.c,o.p)?'':'new'}">${dexHas(o.c,o.p)?'':'<span class="nw">NEW</span>'}${blobImg(o.c,o.p,true,40)}<span class="num">${Math.max(1,Math.round(o.pr*100))}%</span></div>`).join('')}
+        ${o.mut?`<div class="off mys"><span class="q">?</span><span class="num">${Math.round(o.mut*100)}%</span></div>`:''}</div>
+      <div class="small muted" style="text-align:center;font-size:14px">${outs.some(x=>!dexHas(x.c,x.p))?'Blobs tagged NEW aren\'t in your Blobdex yet. ':''}${o.mut?'The ? is a surprise pattern.':''}</div>
+      ${statChips(so)}`; }
   else mid=`<div class="mmid"><span style="font-family:var(--px);font-size:16px;color:var(--mint)">+</span></div>`;
   const val=b=>baseValue(b.colour,b.pattern);
   const sorted=[...adults].sort(mergeSort==='colour'?(x,y)=>COLOURS.indexOf(x.colour)-COLOURS.indexOf(y.colour)||PATTERNS.indexOf(x.pattern)-PATTERNS.indexOf(y.pattern)
@@ -1507,11 +1557,12 @@ function renderMarket(){
   <div class="row"><div><div class="cap" id="restock">NEW STOCK IN ${fmtTime(S.market.refreshAt-now).toUpperCase()}</div></div><button class="btn dustbtn" id="reroll" style="font-size:8px">RESTOCK ${dustSm(10)} 1</button></div>
   <div class="card fr goldf">${blobImg(W.colour,W.pattern,true,56)}<div class="grow"><div class="cap" style="color:var(--gold)">WANTED · ×2 PRICE</div><div class="t">${W.colour} ${W.pattern}</div><div class="small muted">A collector pays double. Changes in ${fmtTime(W.until-now)}.</div></div>
     <span style="display:flex;align-items:center;gap:6px">${coinSm()}<span class="num gold">${fmt(baseValue(W.colour,W.pattern)*2)}</span></span></div>
-  <div class="cap">BLOBS FOR SALE${full?' · THIS HOME IS FULL':''}</div>
+  ${deliveries().length?`<div class="cap">ON THE WAY</div><div style="display:flex;flex-direction:column;gap:6px">${deliveries().map(d=>`<div class="card fr inset" data-del="${d.id}"><div style="width:40px;display:flex;justify-content:center">${deliveryIcon(d)}</div><div class="grow"><div class="t">${deliveryLabel(d)}</div><div class="small muted">${d.waiting?`Waiting for room in Home ${habIndex(S.habitats.find(x=>x.id===d.hab)||curHab())}`:`Arrives in <span class="tm">${fmtTime(d.at-now)}</span>`}</div></div>${d.waiting?'':`<button class="btn dustbtn" data-rush="${d.id}" style="min-height:36px;font-size:8px">RUSH ${dustSm(10)} ${rushCost(d)}</button>`}</div>`).join('')}</div>`:''}
+  <div class="cap">BLOBS FOR SALE${full?' · THIS HOME IS FULL':''}${deliveryTime('blob',100)?' · DELIVERED':''}</div>
   <div class="grid2">${S.market.items.map((it,i)=>`<div class="fr tile ${it.pattern==='Cosmic'?'goldf':''}"><div class="pedestal" style="${it.sold?'opacity:.3':''}">${blobImg(it.colour,it.pattern,true,64)}</div>
-    <div style="font-weight:600">${it.colour} ${it.pattern}</div>${rarity(it.colour,it.pattern)}${it.trait?`<div class="small" style="color:#BDF4FF;text-align:center">${it.trait}</div>`:''}${it.st?statChips(it.st):''}
-    <button class="btn wide ${it.pattern==='Cosmic'?'g':''}" data-buy="${i}" ${it.sold||full||S.coins<it.price?'disabled':''}>${it.sold?'SOLD':coinSm()+' '+fmt(it.price)}</button></div>`).join('')}</div>
-  <div class="cap">SUPPLIES · ${S.food} FOOD · ${S.milk} MILK · ${S.soap} SOAP</div>
+    <div style="font-weight:600">${it.colour} ${it.pattern}</div><div style="display:flex;gap:4px;justify-content:center">${rarity(it.colour,it.pattern)}${dexHas(it.colour,it.pattern)?'':'<span class="newtag">NEW</span>'}</div>${it.trait?`<div class="small" style="color:#BDF4FF;text-align:center">${it.trait}</div>`:''}${it.st?statChips(it.st):''}
+    <button class="btn wide ${it.pattern==='Cosmic'?'g':''}" data-buy="${i}" ${it.sold||full||HB().length+pendingFor(S.cur,'blob')>=capacity()||S.coins<it.price?'disabled':''}>${it.sold?'SOLD':coinSm()+' '+fmt(it.price)}</button>${!it.sold&&deliveryTime('blob',it.price)?`<div class="small muted" style="font-size:13px">Delivery ${fmtTime(deliveryTime('blob',it.price))}</div>`:''}</div>`).join('')}</div>
+  <div class="cap">SUPPLIES · ${S.food} FOOD · ${S.milk} MILK · ${S.soap} SOAP${deliveryTime('sup',0)?` · DELIVERY ${fmtTime(deliveryTime('sup',0)).toUpperCase()}`:''}</div>
   <div class="grid3">
     ${supply('food','Food',iconImg('food',3),5,10)}${supply('milk','Baby milk',`<img src="${ITEMS.milk.src}" width="31" height="31" alt="">`,5,12)}${supply('soap','Soap',`<img src="${ITEMS.soap.src}" width="29" height="27" alt="">`,5,8)}
     ${supply('food','Food',iconImg('food',3)+iconImg('food',3),20,32)}${supply('milk','Baby milk',`<img src="${ITEMS.milk.src}" width="31" height="31" alt=""><img src="${ITEMS.milk.src}" width="31" height="31" alt="">`,20,40)}${supply('soap','Soap',`<img src="${ITEMS.soap.src}" width="29" height="27" alt=""><img src="${ITEMS.soap.src}" width="29" height="27" alt="">`,20,26)}
@@ -1519,7 +1570,7 @@ function renderMarket(){
   <div class="cap">TOYS · ${toyCount(h)}/${MAX_TOYS} IN THIS HOME</div>
   <div class="grid3">${Object.entries(TOYS).map(([k,T])=>`<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:58px;align-items:center"><img src="${ITEMS.toys[k].fly||ITEMS.toys[k].src}" width="${Math.round(ITEMS.toys[k].w*Math.min(1.6,50/ITEMS.toys[k].w))}" height="${Math.round(ITEMS.toys[k].h*Math.min(1.6,50/ITEMS.toys[k].w))}" alt=""></div>
     <div style="font-weight:600;font-size:14px;line-height:1.1">${T.name}</div>
-    <button class="btn wide" data-toy="${k}" style="min-height:36px;font-size:8px;padding:2px" ${(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)>=MAX_TOYS)||S.coins<T.price?'disabled':''}>${k==='hatbox'&&h.toys.some(z=>z.kind==='hatbox')?'OWNED':coinSm()+' '+T.price}</button></div>`).join('')}</div>
+    <button class="btn wide" data-toy="${k}" style="min-height:36px;font-size:8px;padding:2px" ${(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)+pendingFor(h.id,'toy')>=MAX_TOYS)||S.coins<T.price?'disabled':''}>${k==='hatbox'&&h.toys.some(z=>z.kind==='hatbox')?'OWNED':coinSm()+' '+T.price}</button>${deliveryTime('toy',T.price)?`<div class="small muted" style="font-size:13px">Delivery ${fmtTime(deliveryTime('toy',T.price))}</div>`:''}</div>`).join('')}</div>
   <div class="small muted">Toys give blobs something to play with and keep them from getting bored. ${HATS_ON?" The hat box doesn't use a toy space.":''}</div>
   ${HATS_ON?`<div class="cap">HATS · ${Object.values(hatsOwned()).reduce((a,b)=>a+b,0)} IN YOUR BOXES</div>
   <div class="grid3">${HAT_SHOP.map(H=>{ const A=HATART.hats[H.k], sc=Math.min(3,44/A.w,34/A.h); return `<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:48px;align-items:center"><img src="${A.src}" width="${Math.round(A.w*sc)}" height="${Math.round(A.h*sc)}" alt="" style="image-rendering:pixelated"></div>
@@ -1533,14 +1584,15 @@ function renderMarket(){
   <button class="btn wide" id="goHomes">HOMES &amp; THEMES</button>`;
   view.innerHTML=html;
   view.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const it=S.market.items[+el.dataset.buy]; if(it.sold||S.coins<it.price||HB().length>=capacity()) return;
-    S.coins-=it.price; it.sold=true; const b=makeBlob(it.colour,it.pattern,true,it.st); if(it.trait) b.trait=it.trait; stat('blobsBought'); b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); const isNew=discover(b); save(); sfx(it.pattern==='Cosmic'?'star':'buy');
-    toast(`${b.name} the ${it.colour} ${it.pattern} moved in!${isNew?' New in your Blobdex!':''}`,'heart'); renderMarket(); });
-  view.querySelectorAll('[data-sup]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const [k,n,p]=el.dataset.sup.split('|'); if(S.coins<+p) return; S.coins-=+p; S[k]+=+n; save(); sfx('buy'); toast(`+${n} ${k==='milk'?'baby milk':k}`,k==='food'?'food':k); renderMarket(); });
+    if(HB().length+pendingFor(S.cur,'blob')>=capacity()) return;
+    S.coins-=it.price; it.sold=true; stat('blobsBought'); const dur=order('blob',{colour:it.colour,pattern:it.pattern,st:it.st,trait:it.trait},it.price); sfx(it.pattern==='Cosmic'?'star':'buy');
+    if(dur) toast(`${it.colour} ${it.pattern} ordered! Arriving in ${fmtTime(dur)}.`,'heart'); renderMarket(); });
+  view.querySelectorAll('[data-sup]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const [k,n,p]=el.dataset.sup.split('|'); if(S.coins<+p) return; S.coins-=+p; const dur=order('sup',{key:k,n:+n},+p); if(dur) toast(`${n} ${k==='milk'?'baby milk':k} on the way. Arriving in ${fmtTime(dur)}.`,k==='food'?'food':k); else toast(`+${n} ${k==='milk'?'baby milk':k}`,k==='food'?'food':k); renderMarket(); });
   view.querySelectorAll('[data-hat]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const H=HAT_SHOP.find(x=>x.k===el.dataset.hat); if(!H||S.coins<H.price) return; S.coins-=H.price; hatsOwned()[H.k]=(hatsOwned()[H.k]||0)+1; stat('hats'); save(); sfx('buy'); toast(`${H.name} added to the hat box!`,'spark'); renderMarket(); });
-  view.querySelectorAll('[data-toy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const k=el.dataset.toy, T=TOYS[k]; if(S.coins<T.price) return; if(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)>=MAX_TOYS) return;
-    stat('toysBought'); const [x,y]=placeToy(h,k);
-    S.coins-=T.price; h.toys.push({id:'t'+Date.now().toString(36),kind:k,x:Math.round(x),y:Math.round(y)}); save(); sfx('buy'); toast(`${T.name} added to Home ${habIndex(h)}!`,'spark'); renderMarket(); });
+  view.querySelectorAll('[data-toy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const k=el.dataset.toy, T=TOYS[k]; if(S.coins<T.price) return; if(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)+pendingFor(h.id,'toy')>=MAX_TOYS) return;
+    stat('toysBought'); S.coins-=T.price; const dur=order('toy',{kind:k},T.price,h.id); toast(dur?`${T.name} ordered for Home ${habIndex(h)}. Arriving in ${fmtTime(dur)}.`:`${T.name} added to Home ${habIndex(h)}!`,'spark'); renderMarket(); });
   const bi=document.getElementById('buyInc'); if(bi) bi.onclick=()=>{ if(S.coins<incPrice||S.incubators.length>=MAX_INC) return; S.coins-=incPrice; S.incubators.push(null); save(); sfx('buy'); toast('New incubator installed in the Merge Lab!','spark'); renderMarket(); };
+  view.querySelectorAll('[data-rush]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const d=deliveries().find(x=>x.id===el.dataset.rush); if(!d) return; if(!spendDust(rushCost(d))) return; d.at=Date.now(); receive(d); renderMarket(); });
   const rr=document.getElementById('reroll'); rr.onclick=()=>{ if(!buyGuard()||!spendDust(1)) return; S.market.refreshAt=0; ensureMarket(); save(); sfx('ui'); renderMarket(); };
   document.getElementById('goHomes').onclick=openHomes; header();
 }
@@ -1567,9 +1619,11 @@ function openHomes(){
   const h=curHab(), nextPrice=HAB_PRICES[S.habitats.length];
   const d=sheet(`<div class="row"><h1>Homes</h1><button class="btn xbtn" id="x" aria-label="Close">X</button></div>
     <div class="cap">YOUR HOMES · ${S.habitats.length}/${MAX_HABS}</div>
-    ${S.habitats.map(z=>{ const here=z.id===S.cur; return `<div class="card fr ${here?'self':''}"><div style="width:64px;height:44px;background:url(${SCENES[z.theme].preview}) center 40%/128px auto no-repeat;image-rendering:pixelated;flex-shrink:0"></div>
-      <div class="grow"><div class="t">Home ${habIndex(z)} · ${habName(z)}</div><div class="small muted">${HB(z).length}/${capacity(z)} blobs · ${z.toys.length} toys</div></div>
-      ${here?'<span class="rar" style="background:var(--mint)">HERE</span>':`<button class="btn" data-go="${z.id}">GO</button>`}</div>`; }).join('')}
+    ${S.habitats.map(z=>{ const here=z.id===S.cur, bl=HB(z).slice().sort((a,b)=>(b.adult-a.adult)||baseValue(b.colour,b.pattern)-baseValue(a.colour,a.pattern)), alert=homeNeeds(z), inc=deliveries().filter(d=>d.hab===z.id).length;
+      return `<button class="fr ${here?'self':'alt'} hov" data-go="${z.id}" aria-label="Go to ${habName(z)}">
+        <div class="scn" style="background-image:url(${SCENES[z.theme].preview})">${bl.length?bl.map(b=>blobImg(b.colour,b.adult?b.pattern:'Baby',true,b.adult?40:28)).join(''):'<span class="small" style="background:rgba(0,0,0,.45);padding:2px 6px;margin-bottom:6px">No blobs yet</span>'}</div>
+        <div class="info"><div><div class="t">HOME ${habIndex(z)} · ${habName(z).toUpperCase()}${alert?'<span class="alert" title="Needs care"></span>':''}</div><div class="small muted" style="font-size:14px">${HB(z).length}/${capacity(z)} blobs · ${toyCount(z)} toys${inc?` · ${inc} on the way`:''}</div></div>
+        ${here?'<span class="rar" style="background:var(--mint)">HERE</span>':'<span class="btn" style="min-height:34px;font-size:8px">GO</span>'}</div></button>`; }).join('')}
     ${S.habitats.length<MAX_HABS?`<button class="btn g wide" id="build" ${S.coins<nextPrice?'disabled':''}>BUILD HOME ${S.habitats.length+1} · ${coinSm()} ${fmt(nextPrice)}</button>`:''}
     <div class="cap" style="margin-top:4px">THEME FOR HOME ${habIndex(h)}</div>
     ${THEME_ORDER.map(k=>{ const T=THEMES[k], own=S.owned.includes(k), cur=h.theme===k, tooSmall=HB().length>T.cap;
@@ -1577,7 +1631,7 @@ function openHomes(){
        <div class="row" style="padding:8px 8px 6px"><div><div style="font-weight:600">${T.name}</div><div class="small muted">Room for ${T.cap} blobs${tooSmall&&!cur?' · too small':''}</div></div>
        ${cur?'<span class="rar" style="background:var(--mint)">IN USE</span>':own?`<button class="btn" data-use="${k}" ${tooSmall?'disabled':''}>USE</button>`:`<button class="btn g" data-buyt="${k}" ${S.coins<T.price||tooSmall?'disabled':''}>${coinSm()} ${fmt(T.price)}</button>`}</div></div>`; }).join('')}`);
   d.querySelector('#x').onclick=closeSheet;
-  d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeSheet(); goHab(b.dataset.go); });
+  d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeSheet(); if(b.dataset.go!==S.cur) goHab(b.dataset.go); });
   const bd=d.querySelector('#build'); if(bd) bd.onclick=()=>{ if(S.coins<nextPrice||S.habitats.length>=MAX_HABS) return; S.coins-=nextPrice; const id='h'+Date.now().toString(36); S.habitats.push({id,theme:'pod',toys:[]}); save(); closeSheet(); sfx('levelup'); goHab(id); toast(`Home ${S.habitats.length} built! Give it a theme from Homes.`,'spark'); };
   d.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{ h.theme=b.dataset.use; fixToys(h); resetActors(); save(); closeSheet(); sfx('ui'); setTab('habitat'); setupStage(); });
   d.querySelectorAll('[data-buyt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.buyt,T=THEMES[k]; if(S.coins<T.price) return; S.coins-=T.price; S.owned.push(k); h.theme=k; fixToys(h); resetActors(); save(); closeSheet(); sfx('levelup'); setTab('habitat'); setupStage(); toast(`Welcome to ${T.name}! Room for ${T.cap} blobs.`,'spark'); });
@@ -1770,6 +1824,25 @@ function maybeOfferInstall(){
   el.querySelector('#iYes').onclick=()=>{ el.remove(); doInstall(); }; el.querySelector('#iNo').onclick=()=>{ el.remove(); sfx('ui'); };
 }
 
+
+/* ---- deliveries: shop orders arrive after a while, Pocket Frogs style. The first order of each kind is instant ---- */
+function deliveries(){ if(!Array.isArray(S.deliveries)) S.deliveries=[]; return S.deliveries; }
+function deliveryTime(kind,price){ const D=TIMING.delivery; if(!(S.stats&&S.stats['del_'+kind])) return 0;
+  return Math.min(D.max, kind==='sup'?D.sup:kind==='toy'?D.toyBase+price*D.toyPerCoin:D.blobBase+price*D.blobPerCoin); }
+function pendingFor(hab,kind){ return deliveries().filter(d=>d.hab===hab&&d.kind===kind).length; }
+function order(kind,payload,price,hab){ const dur=deliveryTime(kind,price); stat('del_'+kind); const d={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,payload,hab:hab||S.cur,at:Date.now()+dur,dur};
+  deliveries().push(d); if(!dur) receive(d,true); save(); return dur; }
+function deliveryLabel(d){ const p=d.payload; return d.kind==='blob'?`${p.colour} ${p.pattern}`:d.kind==='toy'?TOYS[p.kind].name:`${p.n} ${p.key==='milk'?'baby milk':p.key}`; }
+function deliveryIcon(d,s=36){ const p=d.payload; return d.kind==='blob'?blobImg(p.colour,p.pattern,true,s):d.kind==='toy'?`<img src="${ITEMS.toys[p.kind].src}" style="max-width:${s}px;max-height:${s}px;image-rendering:pixelated" alt="">`:iconImg(p.key==='food'?'food':p.key,2); }
+function receive(d,quiet){ const p=d.payload, h=S.habitats.find(x=>x.id===d.hab)||curHab();
+  if(d.kind==='sup'){ S[p.key]+=p.n; }
+  else if(d.kind==='toy'){ const [x,y]=placeToy(h,p.kind); h.toys.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),kind:p.kind,x:Math.round(x),y:Math.round(y)}); if(h.id===S.cur) resetActors(); }
+  else { if(HB(h).length>=capacity(h)){ d.waiting=true; return false; } const b=makeBlob(p.colour,p.pattern,true,p.st); if(p.trait) b.trait=p.trait; b.hab=h.id; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); const isNew=discover(b); if(h.id===S.cur){ const a=actorFor(b); a.pop=400; }
+    if(!quiet) toast(`${b.name} the ${p.colour} ${p.pattern} has arrived!${isNew?' New in your Blobdex!':''}`,'heart'); else toast(`${b.name} the ${p.colour} ${p.pattern} moved in!${isNew?' New in your Blobdex!':''}`,'heart'); }
+  S.deliveries=deliveries().filter(x=>x!==d); if(d.kind!=='blob'&&!quiet) toast(`Delivery! ${deliveryLabel(d)} ${d.kind==='toy'?'is in Home '+habIndex(h):'arrived'}.`,d.kind==='sup'?(p.key==='food'?'food':p.key):'spark');
+  sfx('buy'); save(); return true; }
+function deliveryTick(){ const now=Date.now(); for(const d of [...deliveries()]) if(now>=d.at) receive(d); }
+const rushCost=d=>dustFor(d.at-Date.now(),10*MIN);
 /* ---- mini games: add new games to this list and they appear in the Mini Games menu ---- */
 const MINIGAMES=[
   {id:'races',name:'Blob Races',blurb:'Race your fastest blobs in four leagues. Tap CHEER for a boost.',icon:()=>blobImg('Sky','Tiger',true,48),open:()=>openRaces(),stat:()=>{ const w=Object.values(raceInfo().wins).reduce((a,b)=>a+b,0); return w?`${w} win${w>1?'s':''}`:''; }},
