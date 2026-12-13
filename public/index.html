@@ -2010,6 +2010,40 @@ function openRaces(){
 }
 function rivalFor(L,i){ const cols=COLOURS.slice(0,8), pats=['Plain','Plain','Polka','Tiger','Fluffy']; const [lo,hi]=L.rival; const r=()=>clampSt(lo+Math.random()*(hi-lo));
   const NM=['Zib','Quark','Nub','Fizz','Moop','Plink','Gloop','Vex','Bix','Orbo','Sprock','Tull']; return {name:NM[(Math.random()*NM.length|0)],colour:cols[Math.random()*cols.length|0],pattern:pats[Math.random()*pats.length|0],st:{spd:r(),sta:r(),spi:r()}}; }
+/* ---- race ground: varied tiles, scattered details and a ragged grass edge ---- */
+const RG={};
+function rgHash(i,j,s=0){ let h=(i*374761393+j*668265263+s*1442695041)|0; h=(h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967296; }
+function rgVariants(src){ const im=getImg(src); if(!im.complete||!im.width) return null; const out=[];
+  for(const [fx,fy] of [[1,1],[-1,1],[1,-1],[-1,-1]]){ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.translate(fx<0?im.width:0,fy<0?im.height:0); g.scale(fx,fy); g.drawImage(im,0,0); out.push(c); } return out; }
+function rgEdge(y,side){ // how far grass pokes onto the track at this height (0-6px), wandering smoothly with a few sharp tufts
+  const s=side?91:17, yy=y>>1, v=Math.sin(y*.045+s)*1.8+Math.sin(y*.13+s*2)*1.2+Math.sin(y*.31+s*3)*.8+3; const jit=Math.floor(rgHash(yy,side,7)*3)-1, spike=rgHash(yy>>1,side,8)<.14?3:0; return Math.max(0,Math.round(v+jit+spike)); }
+function drawRaceGround(x,top,bot,X0,TW,W){
+  if(!RG.grass){ RG.grass=rgVariants(ITEMS.race_grass.src); RG.dirt=rgVariants(ITEMS.race_dirt.src); }
+  if(!RG.grass||!RG.dirt){ x.fillStyle='#4FB43F'; x.fillRect(0,top,W,bot-top); x.fillStyle='#C98A4E'; x.fillRect(X0,top,TW,bot-top); return; }
+  const T=28, X1=X0+TW;
+  // tiles, each randomly flipped, and every row nudged sideways so columns don't line up
+  for(let j=Math.floor(top/T)-1;j*T<bot;j++){ const off=Math.floor(rgHash(j,3,1)*T);
+    for(let i=-1;i*T<W+T;i++){ const px=i*T-off, py=j*T; const grassCell=px+T<=X0-2||px>=X1+2; const set=(px+T>X0&&px<X1)?RG.dirt:RG.grass;
+      x.drawImage(set[Math.floor(rgHash(i,j,2)*4)],px,py); if(set===RG.dirt&&!(px>=X0&&px+T<=X1)){ x.save(); x.beginPath(); x.rect(0,py,X0,T); x.rect(X1,py,W-X1,T); x.clip(); x.drawImage(RG.grass[Math.floor(rgHash(i,j,5)*4)],px,py); x.restore(); } } }
+  // scattered details on the dirt: darker patches, pebbles and scuffs
+  for(let y=Math.floor(top/6)*6;y<bot;y+=6){ const r=rgHash(y,1,3);
+    if(r<.22){ const px=X0+4+Math.floor(rgHash(y,2,3)*(TW-14)); x.fillStyle='rgba(120,70,30,.18)'; x.fillRect(px,y,6+Math.floor(r*30),2); x.fillRect(px+2,y-1,3+Math.floor(r*20),1); }
+    else if(r<.30){ const px=X0+3+Math.floor(rgHash(y,4,3)*(TW-8)); x.fillStyle='#8C6A4E'; x.fillRect(px,y,2,1); x.fillStyle='#D9C2A2'; x.fillRect(px,y-1,1,1); }
+    else if(r<.36){ const px=X0+3+Math.floor(rgHash(y,6,3)*(TW-8)); x.fillStyle='rgba(255,236,200,.25)'; x.fillRect(px,y,3,1); } }
+  // grass details: tufts and the odd flower so the verges aren't a repeat
+  for(let y=Math.floor(top/5)*5;y<bot;y+=5){ for(const side of [0,1]){ const r=rgHash(y,side,9); if(r>.5) continue;
+    const px=side?X1+4+Math.floor(rgHash(y,side,10)*(W-X1-8)):2+Math.floor(rgHash(y,side,10)*(X0-8));
+    if(r<.08){ x.fillStyle=['#FFF3B0','#FFB3CC','#FFFFFF'][Math.floor(r*37)%3]; x.fillRect(px,y,1,1); x.fillRect(px-1,y+1,3,1); x.fillRect(px,y+2,1,1); x.fillStyle='#E0A800'; x.fillRect(px,y+1,1,1); }
+    else if(r<.3){ x.fillStyle='#2E8A3A'; x.fillRect(px,y,1,2); x.fillRect(px+2,y-1,1,3); x.fillRect(px+4,y,1,2); }
+    else { x.fillStyle='rgba(20,90,30,.25)'; x.fillRect(px,y,4,2); } } }
+  // the ragged grass edge spilling onto the track, with a soft shadow on the dirt
+  for(let y=Math.floor(top/2)*2;y<bot;y+=2){ for(const side of [0,1]){ const e=rgEdge(y,side);
+      const gx=side?X1-e:X0, gw=e; const v=RG.grass[Math.floor(rgHash(y>>3,side,11)*4)];
+      if(gw>0) x.drawImage(v,((side?gx:gx)%T+T)%T,(y%T+T)%T,Math.min(gw,T),2,gx,y,gw,2);
+      x.fillStyle='rgba(60,36,14,.35)'; x.fillRect(side?X1-e-1:X0+e,y,1,2);
+      x.fillStyle='rgba(40,110,40,.9)'; x.fillRect(side?X1-e:X0+e-1,y,1,2);
+      if(y%6===0&&rgHash(y,side,12)<.22){ const tx=side?X1-e-3-Math.floor(rgHash(y,side,13)*3):X0+e+1+Math.floor(rgHash(y,side,13)*3); x.fillStyle='#3E9A40'; x.fillRect(tx,y,1,2); x.fillRect(tx+1,y-1,1,3); x.fillRect(tx+2,y+1,1,1); } } }
+}
 const raceTiles={};
 function runRace(b,L){
   closeSheet(); const R=raceInfo();
@@ -2058,12 +2092,8 @@ function runRace(b,L){
     x.setTransform(k,0,0,k,0,0); x.imageSmoothingEnabled=false; x.translate(Math.round(sx),Math.round(-camY+sy));
     const top=camY-10, bot=camY+H+10;
     // grass verges
-    if(raceTiles.ctx!==x){ raceTiles.ctx=x; raceTiles.grass=null; }
-    if(!raceTiles.grass) raceTiles.grass=x.createPattern(getImg(ITEMS.race_grass.src),'repeat'), raceTiles.dirt=x.createPattern(getImg(ITEMS.race_dirt.src),'repeat');
-    if(raceTiles.grass){ x.fillStyle=raceTiles.grass; x.fillRect(0,top,X0,bot-top); x.fillRect(X0+LW2*4,top,W,bot-top); } else { x.fillStyle='#4FB43F'; x.fillRect(0,top,W,bot-top); }
+    drawRaceGround(x,top,bot,X0,LW2*4,W);
     // track: stripes that rush past give a sense of speed
-    x.fillStyle=raceTiles.dirt||'#C98A4E'; x.fillRect(X0,top,LW2*4,bot-top);
-    x.fillStyle='rgba(60,36,14,.55)'; x.fillRect(X0-2,top,2,bot-top); x.fillRect(X0+LW2*4,top,2,bot-top); x.fillStyle='rgba(0,0,0,.12)'; x.fillRect(X0,top,2,bot-top); x.fillRect(X0+LW2*4-2,top,2,bot-top);
     x.fillStyle='rgba(255,246,220,.55)'; for(let i=1;i<4;i++) for(let y=Math.floor(top/16)*16;y<bot;y+=16) x.fillRect(X0+i*LW2,y,1,9);
     x.fillStyle='rgba(255,210,63,.12)'; x.fillRect(X0+lanes.indexOf(me)*LW2,top,LW2,bot-top);
     // start line, distance marks, chequered finish
