@@ -479,15 +479,21 @@ const HATART = {"hats": {"party": {"src": "data:image/png;base64,iVBORw0KGgoAAAA
 const HAT_SHOP=[{k:'party',name:'Party hat',price:60},{k:'bow',name:'Big bow',price:90},{k:'beanie',name:'Bobble beanie',price:90},{k:'tophat',name:'Top hat',price:180},{k:'wizard',name:'Wizard hat',price:260},{k:'crown',name:'Crown',price:450}];
 function hatsOwned(){ if(!S.hats||typeof S.hats!=='object') S.hats={}; return S.hats; }
 function hatsFree(){ const o=hatsOwned(), worn={}; for(const b of S.blobs) if(b.hat) worn[b.hat]=(worn[b.hat]||0)+1; return HAT_SHOP.map(h=>h.k).filter(k=>(o[k]||0)>(worn[k]||0)); }
+const HATS_ON=false;
 const toyCount=h=>h.toys.filter(z=>z.kind!=='hatbox').length;
+let hatRefund=0;
+if(!HATS_ON){ for(const h of S.habitats||[]){ const n=h.toys.filter(z=>z.kind==='hatbox').length; if(n){ hatRefund+=150*n; h.toys=h.toys.filter(z=>z.kind!=='hatbox'); } }
+  for(const [k,n] of Object.entries(S.hats||{})){ const H=HAT_SHOP.find(x=>x.k===k); if(H) hatRefund+=H.price*n; } if(S.hats) S.hats={};
+  for(const b of S.blobs) if(b.hat){ b.hat=null; b.hatUntil=0; }
+  if(hatRefund){ S.coins+=hatRefund; save(); setTimeout(()=>toast(`Hats are taking a break while we make them look nicer. You've been refunded ${fmt(hatRefund)} coins.`,'coin'),2500); } }
 const TOYS = {
   ball:{name:'Beach ball',price:80,play:'ball',players:2,blurb:'Headers on their own, or a game of catch with a friend'},
   top:{name:'Spinning top',price:120,play:'spin',players:1,blurb:'Whirrs while they give it a spin'},
   bubbles:{name:'Bubble machine',price:180,play:'bubbles',players:2,blurb:'Blows bubbles for blobs to jump and pop'},
   hover:{name:'Hoverboard',price:280,play:'hover',players:1,blurb:'Hop on, zoom around, hop off'},
   trampoline:{name:'Trampoline',price:250,play:'bounce',players:1,blurb:'Big bouncy jumps on the mat'},
-  hatbox:{name:'Hat box',price:150,play:'hatbox',players:0,blurb:'Blobs pick out a hat to wear. Buy hats to fill it up'},
 };
+if(HATS_ON) TOYS.hatbox={name:'Hat box',price:150,play:'hatbox',players:0,blurb:'Blobs pick out a hat to wear. Buy hats to fill it up'};
 const TOYGEO={mat:32};
 const OLD_TOY_REFUND={ring:100,rocker:180,spring:220,seesaw:220,slide:300,kite:160};
 const PATTERN_RENAME={Cow:'Polka',Zebra:'Polka',Leopard:'Fluffy',Sprout:'Polka',Antenna:'Fluffy',Mandala:'Polka',Wavy:'Polka'};
@@ -647,7 +653,7 @@ function chooseAction(b,a,W){
     const ad=HB().filter(o=>o.adult&&!actorFor(o).toy); if(ad.length&&r<.5){ const p=ad.find(o=>o.id===a.parent)||ad[Math.floor(Math.random()*ad.length)]; a.parent=p.id; const pa=actorFor(p);
       a.tx=Math.min(W.x1,Math.max(W.x0,pa.x+(pa.flip?14:-14))); a.ty=Math.min(W.y1,Math.max(W.y0,pa.y+3)); a.state='walk'; a.t=0; a.hopT=0; return; } }
   if(foodLvl(b)<25&&r<.3) return startSleep(a,6000);
-  { const hb=curHab().toys.find(z=>z.kind==='hatbox');
+  if(HATS_ON){ const hb=curHab().toys.find(z=>z.kind==='hatbox');
     if(b.adult&&b.hat&&Date.now()>(b.hatUntil||0)&&r<.5){ if(hb) return goHatBox(b,a,hb,'off'); b.hat=null; a.emote={k:'puff',until:now+600}; save(); }
     else if(b.adult&&hb&&!b.hat&&r<.14&&hatsFree().length) return goHatBox(b,a,hb,'on'); }
   if(b.adult&&curHab().toys.length&&r<.32&&tryToy(b,a)) return;
@@ -923,7 +929,7 @@ function drawBlob(b,a,now){
   const ft=b.adult?foot+(ih-32):foot; const dx=snap(a.x+a.ox-w/2), dy=snap(a.y-lift-ft*h/ih-a.hop);
   if(a.flip){ ctx.save(); ctx.translate(dx+w,dy); ctx.scale(-1,1); ctx.drawImage(im,0,0,w,h); ctx.restore(); }
   else ctx.drawImage(im,dx,dy,w,h);
-  if(b.hat&&b.adult&&HATART.hats[b.hat]){ const H=HATART.hats[b.hat], hi=getImg(H.src); if(hi.width){ const top=headTop(im)*h/ih, sink={bow:4,crown:3,tophat:3,beanie:5,party:2,wizard:4}[b.hat]||3;
+  if(HATS_ON&&b.hat&&b.adult&&HATART.hats[b.hat]){ const H=HATART.hats[b.hat], hi=getImg(H.src); if(hi.width){ const top=headTop(im)*h/ih, sink={bow:4,crown:3,tophat:3,beanie:5,party:2,wizard:4}[b.hat]||3;
     const hx=snap(a.x+a.ox-H.w/2+(a.flip?-1:1)), hy=snap(dy+top-H.h+sink);
     if(a.flip){ ctx.save(); ctx.translate(hx+H.w,hy); ctx.scale(-1,1); ctx.drawImage(hi,0,0); ctx.restore(); } else ctx.drawImage(hi,hx,hy); } }
   if(cl<25){ for(let i=0;i<2;i++){ const ang=now/300+i*3.1; ctx.fillStyle='#14102A'; px(cx+Math.cos(ang)*10,dy+2+Math.sin(ang*1.7)*3); } }
@@ -1330,12 +1336,12 @@ function renderMarket(){
   <div class="grid3">${Object.entries(TOYS).map(([k,T])=>`<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:58px;align-items:center"><img src="${ITEMS.toys[k].fly||ITEMS.toys[k].src}" width="${Math.round(ITEMS.toys[k].w*Math.min(1.6,50/ITEMS.toys[k].w))}" height="${Math.round(ITEMS.toys[k].h*Math.min(1.6,50/ITEMS.toys[k].w))}" alt=""></div>
     <div style="font-weight:600;font-size:14px;line-height:1.1">${T.name}</div>
     <button class="btn wide" data-toy="${k}" style="min-height:36px;font-size:8px;padding:2px" ${(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)>=MAX_TOYS)||S.coins<T.price?'disabled':''}>${k==='hatbox'&&h.toys.some(z=>z.kind==='hatbox')?'OWNED':coinSm()+' '+T.price}</button></div>`).join('')}</div>
-  <div class="small muted">Toys give blobs something to play with and keep them from getting bored. The hat box doesn't use a toy space.</div>
-  <div class="cap">HATS · ${Object.values(hatsOwned()).reduce((a,b)=>a+b,0)} IN YOUR BOXES</div>
+  <div class="small muted">Toys give blobs something to play with and keep them from getting bored. ${HATS_ON?" The hat box doesn't use a toy space.":''}</div>
+  ${HATS_ON?`<div class="cap">HATS · ${Object.values(hatsOwned()).reduce((a,b)=>a+b,0)} IN YOUR BOXES</div>
   <div class="grid3">${HAT_SHOP.map(H=>{ const A=HATART.hats[H.k], sc=Math.min(3,44/A.w,34/A.h); return `<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:48px;align-items:center"><img src="${A.src}" width="${Math.round(A.w*sc)}" height="${Math.round(A.h*sc)}" alt="" style="image-rendering:pixelated"></div>
     <div style="font-weight:600;font-size:14px;line-height:1.1">${H.name}</div><div class="small muted">${hatsOwned()[H.k]?`${hatsOwned()[H.k]} owned`:'&nbsp;'}</div>
     <button class="btn wide" data-hat="${H.k}" style="min-height:36px;font-size:8px;padding:2px" ${S.coins<H.price?'disabled':''}>${coinSm()} ${H.price}</button></div>`; }).join('')}</div>
-  <div class="small muted">${S.habitats.some(x=>x.toys.some(z=>z.kind==='hatbox'))?'New hats go in the hat box. Blobs wander over, try one on, and put it back when they get bored.':'Hats live in a hat box. Buy a hat box from the toys above so your blobs can reach them.'}</div>
+  <div class="small muted">${S.habitats.some(x=>x.toys.some(z=>z.kind==='hatbox'))?'New hats go in the hat box. Blobs wander over, try one on, and put it back when they get bored.':'Hats live in a hat box. Buy a hat box from the toys above so your blobs can reach them.'}</div>`:''}
   <div class="cap">EQUIPMENT</div>
   <div class="card fr"><img src="${ITEMS.incubator.src}" width="46" height="46" alt="">
     <div class="grow"><div class="t">Extra incubator</div><div class="small muted">${S.incubators.length}/${MAX_INC} owned · merge more blobs at once</div></div>
