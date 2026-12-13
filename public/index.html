@@ -660,7 +660,7 @@ if(!S.incubators){ S.incubators=[S.incubator||null]; delete S.incubator; }
 if(S.milk==null){ S.milk=4; S.soap=4; }
 if(S.sound==null) S.sound=true;
 if(S.bigText) document.documentElement.classList.add('big');
-if(S.uiTheme&&S.uiTheme!=='midnight') applyUiTheme(S.uiTheme);
+const DEFAULT_THEME='ocean'; { const th=S.uiTheme||DEFAULT_THEME; if(th!=='midnight') applyUiTheme(th); }
 for(const b of S.blobs){ if(!b.hab) b.hab=S.cur; if(b.cleanAt==null){ b.cleanAt=Date.now(); b.funAt=Date.now(); } }
 for(const h of S.habitats){ const gone=h.toys.filter(t=>!TOYS[t.kind]); if(gone.length){ for(const g of gone) S.coins+=OLD_TOY_REFUND[g.kind]||100; h.toys=h.toys.filter(t=>TOYS[t.kind]); } }
 // retired patterns become the new ones of the same rarity
@@ -1721,7 +1721,7 @@ function openAbout(){
       <div>Blob, scenery, toy and item art made with <a href="https://www.spritefusion.com" target="_blank" rel="noopener">Sprite Fusion</a>.</div>
       <div class="small muted">Sound effects are synthesised in the game. Fonts: Press Start 2P and Pixelify Sans (Google Fonts).</div></div>
     <div class="fr inset" style="padding:6px 8px;display:flex;flex-direction:column;gap:6px"><div class="cap">COLOUR THEME</div>
-      <div class="themes">${Object.entries(UI_THEMES).map(([k,T])=>`<button class="th ${(S.uiTheme||'midnight')===k?'on':''}" data-theme="${k}"><i style="background:${themeHex('#2C285A',T)}"></i><i style="background:${themeHex('#5C56A0',T)}"></i><span>${T.name.toUpperCase()}</span></button>`).join('')}</div></div>
+      <div class="themes">${Object.entries(UI_THEMES).map(([k,T])=>`<button class="th ${(S.uiTheme||DEFAULT_THEME)===k?'on':''}" data-theme="${k}"><i style="background:${themeHex('#2C285A',T)}"></i><i style="background:${themeHex('#5C56A0',T)}"></i><span>${T.name.toUpperCase()}</span></button>`).join('')}</div></div>
     <div class="fr inset row" style="padding:6px 8px"><div><div class="cap">TEXT SIZE</div><div class="small muted">Make menus and messages easier to read</div></div>
       <button class="btn ${S.bigText?'g':''}" id="bigBtn">${S.bigText?'LARGE':'NORMAL'}</button></div>
     ${DEV?`<div class="fr inset row" style="padding:6px 8px"><div><div class="cap" style="color:var(--gold)">TEST MODE</div><div class="small muted">Unlimited coins and supplies</div></div>
