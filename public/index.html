@@ -450,17 +450,17 @@ function openDust(needed){
   d.querySelector('#x').onclick=closeSheet; }
 /* daily gift: one a day, with a bigger one on every 7th day in a row */
 function dayKey(ms){ const d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
-function dailyGift(){ if(!titleGone) return; const now=Date.now(), k=dayKey(now); if(S.giftDay===k) return;
+function dailyGift(){ if(!titleGone) return; if(S.goal<3&&!S.giftDay) return; const now=Date.now(), k=dayKey(now); if(S.giftDay===k) return;
   const yest=dayKey(now-86400000); S.giftStreak=S.giftDay===yest?(S.giftStreak||0)+1:1; S.giftDay=k;
   const big=S.giftStreak%7===0, dust=big?5:1, coins=big?150:30; S.coins+=coins; save();
   const d=sheet(`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:6px 0">
     <div class="cap" style="color:var(--gold)">DAILY GIFT · DAY ${S.giftStreak}</div><div class="giftbox">${dustSm(40)}</div>
-    <div style="font-family:var(--px);font-size:13px">${big?'BIG GIFT!':'WELCOME BACK!'}</div>
+    <div style="font-family:var(--px);font-size:13px">${big?'BIG GIFT!':S.giftStreak===1&&!S.giftEver?'YOUR FIRST GIFT!':'WELCOME BACK!'}</div>
     <div class="row" style="gap:14px;justify-content:center"><span class="gold" style="font-size:20px">${coinSm()} ${coins}</span><span style="font-size:20px;color:#D9C2FF">${dustSm(16)} ${dust}</span></div>
     <div class="streak">${[1,2,3,4,5,6,7].map(i=>`<i class="${i<=((S.giftStreak-1)%7)+1?'on':''} ${i===7?'big':''}"></i>`).join('')}</div>
     <div class="small muted">Come back tomorrow to keep your streak. Day 7 is a big one.</div>
     <button class="btn p wide" id="gOk">COLLECT</button></div>`);
-  d.querySelector('#gOk').onclick=()=>{ closeSheet(); giveDust(dust); sfx('levelup'); header(); }; }
+  d.querySelector('#gOk').onclick=()=>{ S.giftEver=true; closeSheet(); giveDust(dust); sfx('levelup'); header(); }; }
 function colourTier(c){ const i=COLOURS.indexOf(c); return i<4?0:i<8?1:2; }
 function hatchTime(colour,pattern){ if(!S.merges) return TIMING.firstHatch;
   return Math.min(TIMING.hatchMax,Math.round(TIMING.hatchByTier[colourTier(colour)]*(isSpecial(pattern)?TIMING.hatchSpecial:(TIMING.hatchPattern[pattern]||1)))); }
@@ -554,7 +554,7 @@ function statValueBonus(b){ return b.adult?Math.max(0,Math.round((statTotal(stat
 
 function makeBlob(colour,pattern,adult,st){ const now=Date.now(); return {id:nextId(), name:pickName(), colour, pattern, grown:adult?GROW_MS:0, adult:!!adult, fedAt:now, cleanAt:now, funAt:now, born:now, fx:Math.random(), fy:Math.random(), hab:S.cur||'h1', st:st||randStats(colour,pattern), trait:TRAIT_LIST[Math.floor(Math.random()*TRAIT_LIST.length)]}; }
 function discover(b){ if(!b.adult) return false; const k=b.colour+'|'+b.pattern; if(!S.dex[k]){ S.dex[k]=Date.now(); return true; } return false; }
-function starterBlobs(){ const a=makeBlob('Aqua','Plain',true); a.name='Pip'; a.fx=.3; a.fy=.4; const b=makeBlob('Sun','Plain',true); b.name='Orb'; b.fx=.65; b.fy=.6; const n=Date.now(); for(const x of [a,b]){ x.fedAt=n-35*60000*.45; x.cleanAt=n-70*60000*.4; x.funAt=n-30*60000*.3; x.st={spd:18+(Math.random()*8|0),sta:18+(Math.random()*8|0),spi:18+(Math.random()*8|0)}; } S.blobs.push(a,b); discover(a); discover(b); }
+function starterBlobs(){ const a=makeBlob('Aqua','Plain',true); a.name='Pip'; a.fx=.3; a.fy=.4; const b=makeBlob('Sun','Plain',true); b.name='Orb'; b.fx=.65; b.fy=.6; const n=Date.now(); for(const x of [a,b]){ x.needsStart=true; x.st={spd:18+(Math.random()*8|0),sta:18+(Math.random()*8|0),spi:18+(Math.random()*8|0)}; } S.blobs.push(a,b); discover(a); discover(b); }
 if(!S.habitats&&!S.blobs.length){ S.habitats=[{id:'h1',theme:S.theme||'pod',toys:[]}]; S.cur='h1'; S.incubators=[null]; }
 if(!S.blobs.length && !S.started){ S.started=true; starterBlobs(); }
 // migrate older saves (positions were percentages)
@@ -2193,7 +2193,8 @@ function openGoals(){ sfx('ui'); const D=dailyGoals();
     <div style="display:flex;flex-direction:column;gap:6px">${GOALS.map((g,i)=>i<S.goal-1||i>S.goal+2?'':row(i<S.goal,g.t,`<span class="small gold" style="white-space:nowrap">${i<S.goal?'Done':'+'+g.r}</span>`,null)).join('')}</div>
     ${GOALS[S.goal].n?'<button class="btn p wide" id="goShow">SHOW ME</button>':''}`:''}`);
   d.querySelector('#x').onclick=closeSheet; const gs=d.querySelector('#goShow'); if(gs) gs.onclick=()=>{ closeSheet(); goalNudge(); }; }
-function goalTick(){
+function starterNeeds(){ for(const b of S.blobs) if(b.needsStart){ delete b.needsStart; setLvl(b,'fedAt',45); setLvl(b,'cleanAt',50); setLvl(b,'funAt',65); } }
+function goalTick(){ starterNeeds();
   if(typeof S.goal!=='number') S.goal=S.started&&(S.sold||S.merges)?GOALS.length:0;
   let got=0, n=0; while(S.goal<GOALS.length&&GOALS[S.goal].ok()){ got+=GOALS[S.goal].r; S.goal++; n++; }
   if(n){ S.coins+=got; S.dust=dustOf()+2*n; save(); sfx('levelup'); const el=document.getElementById('goal'); el.classList.remove('done'); void el.offsetWidth; el.classList.add('done');
