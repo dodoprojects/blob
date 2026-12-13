@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pocket Blobs</title>
+<meta name="theme-color" content="#12102A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket Blobs">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -125,6 +134,7 @@ button{font:inherit;color:inherit}
 .sbar .tr{height:8px;background:var(--deep);border:2px solid var(--line)}
 .sbar .tr i{display:block;height:100%}
 /* races */
+.mg{display:flex;align-items:center;gap:10px;padding:8px 10px;color:inherit;font:inherit;width:100%;cursor:pointer}
 .lg{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px}
 .lg.locked{opacity:.45}
 .rpick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -1397,7 +1407,7 @@ function openMenu(){
   const found=dexCount(), total=COLOURS.length*PATTERNS.length;
   const d=sheet(`<div class="row"><h1>Menu</h1><button class="btn" id="x" style="min-height:36px;font-size:8px">CLOSE</button></div>
     <div class="menu-grid">
-      <button class="btn p" id="mRace" style="grid-column:1/-1;min-height:56px"><span style="display:flex;gap:2px">${iconImg('coin',2.4)}</span>RACES<span class="small" style="font-family:var(--ui)">Win coins with your fastest blobs</span></button>
+      <button class="btn p" id="mGames" style="grid-column:1/-1;min-height:56px"><span style="display:flex;gap:2px">${iconImg('coin',2.4)}</span>MINI GAMES<span class="small" style="font-family:var(--ui)">Play with your blobs to win coins</span></button>
       <button class="btn" id="mDex">${mono(NAV.dex,3)}BLOBDEX<span class="small muted" style="font-family:var(--ui)">${found}/${total} found</span></button>
       <button class="btn" id="mBadges"><span style="display:flex;gap:2px">${iconImg('spark',2.4)}</span>BADGES<span class="small muted" style="font-family:var(--ui)">${BADGES.filter(b=>S.badges[b.id]).length}/${BADGES.length} earned</span></button>
       <button class="btn" id="mHomes">${mono(NAV.habitat,3)}HOMES<span class="small muted" style="font-family:var(--ui)">${S.habitats.length}/${MAX_HABS} built</span></button>
@@ -1411,7 +1421,7 @@ function openMenu(){
     </div>`);
   d.querySelector('#x').onclick=closeSheet;
   d.querySelector('#mDex').onclick=()=>{ closeSheet(); setTab('dex'); };
-  d.querySelector('#mRace').onclick=()=>openRaces();
+  d.querySelector('#mGames').onclick=()=>openGames();
   d.querySelector('#mBadges').onclick=()=>{ closeSheet(); setTab('badges'); };
   d.querySelector('#mHomes').onclick=()=>openHomes();
   d.querySelector('#mSound').onclick=()=>{ S.sound=!S.sound; save(); if(S.sound){ audio(); sfx('ui'); } openMenu(); };
@@ -1441,6 +1451,24 @@ function openAbout(){
 
 let toastT, toastQ=[], toastAt=0;
 
+
+/* ---- mini games: add new games to this list and they appear in the Mini Games menu ---- */
+const MINIGAMES=[
+  {id:'races',name:'Blob Races',blurb:'Race your fastest blobs in four leagues. Tap CHEER for a boost.',icon:()=>blobImg('Sky','Tiger',true,48),open:()=>openRaces(),stat:()=>{ const w=Object.values(raceInfo().wins).reduce((a,b)=>a+b,0); return w?`${w} win${w>1?'s':''}`:''; }},
+];
+const MINIGAMES_SOON=['Bounce Tower','Blob Says','Treasure Dig'];
+function openGames(){
+  sfx('ui'); closeDock();
+  const d=sheet(`<div class="row"><h1>Mini Games</h1><button class="btn" id="x" style="min-height:36px;font-size:8px">CLOSE</button></div>
+    <div class="muted small">Play with your blobs to win coins.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">${MINIGAMES.map(g=>`<button class="fr alt mg" data-mg="${g.id}">
+      <span class="pedestal" style="width:56px;flex:none">${g.icon()}</span>
+      <span style="flex:1;text-align:left"><span style="font-family:var(--px);font-size:10px">${g.name.toUpperCase()}</span><br><span class="small muted">${g.blurb}</span>${g.stat&&g.stat()?`<br><span class="small" style="color:var(--mint)">${g.stat()}</span>`:''}</span>
+      <span style="font-family:var(--px);font-size:9px;color:var(--gold)">PLAY</span></button>`).join('')}
+    ${MINIGAMES_SOON.map(n=>`<div class="fr inset mg" style="opacity:.5"><span class="pedestal" style="width:56px;flex:none;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:18px;color:var(--dim);height:48px">?</span><span style="flex:1"><span style="font-family:var(--px);font-size:10px">${n.toUpperCase()}</span><br><span class="small muted">Coming soon</span></span></div>`).join('')}</div>`);
+  d.querySelector('#x').onclick=closeSheet;
+  d.querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>MINIGAMES.find(g=>g.id===b.dataset.mg).open());
+}
 /* ---- races ---- */
 const LEAGUES=[
   {id:'puddle',name:'Puddle Dash',fee:10,prizes:[45,22,12],rival:[14,32],need:null,blurb:'A splashy sprint for beginners.'},
@@ -1457,7 +1485,7 @@ function openRaces(){
   const adults=S.blobs.filter(b=>b.adult).sort((a,b)=>statTotal(statsOf(b))-statTotal(statsOf(a)));
   if(raceSel&&!adults.some(b=>b.id===raceSel)) raceSel=null; if(!raceSel){ const r=adults.find(b=>!raceReady(b,now)); raceSel=r&&r.id; }
   const L=LEAGUES.find(l=>l.id===raceLeague)||LEAGUES[0];
-  const d=sheet(`<div class="row"><h1>Races</h1><button class="btn" id="x" style="min-height:36px;font-size:8px">CLOSE</button></div>
+  const d=sheet(`<div class="row"><h1>Blob Races</h1><span style="display:flex;gap:6px"><button class="btn" id="back" style="min-height:36px;font-size:8px">GAMES</button><button class="btn" id="x" style="min-height:36px;font-size:8px">CLOSE</button></span></div>
     <div class="muted small">Enter a blob, then tap CHEER during the race to give it a boost. Speed wins sprints, stamina stops it tiring, spirit makes cheers count. Merge fast blobs to breed faster ones.</div>
     <div class="cap">LEAGUE</div>
     <div style="display:flex;flex-direction:column;gap:6px">${LEAGUES.map(l=>{ const open=leagueOpen(l); return `<button class="fr ${l.id===L.id?'alt':'inset'} lg ${open?'':'locked'}" data-lg="${l.id}" ${open?'':'disabled'} style="text-align:left;color:inherit;font:inherit;${l.id===L.id?'outline:3px solid var(--gold)':''}">
@@ -1467,7 +1495,7 @@ function openRaces(){
     ${adults.length?`<div class="rpick">${adults.map(b=>{ const why=raceReady(b,now); const st=statsOf(b); return `<button class="btn ${b.id===raceSel?'sel':''}" data-rb="${b.id}" ${why?'disabled':''}>${blobImg(b.colour,b.pattern,true,44)}<span style="font-size:8px">${esc(b.name)}</span>${why?`<span class="small muted" style="font-family:var(--body)">${why}</span>`:statChips(st)}</button>`; }).join('')}</div>`:'<div class="fr inset" style="padding:8px">You need a grown-up blob to race.</div>'}
     <button class="btn p wide" id="goRace" ${!raceSel||S.coins<L.fee?'disabled':''}>${S.coins<L.fee?'NOT ENOUGH COINS':`RACE · ${coinSm()} ${L.fee}`}</button>
     <div class="small muted" style="text-align:center">Racing makes a blob hungry but happy. It needs a short rest afterwards.</div>`);
-  d.querySelector('#x').onclick=closeSheet;
+  d.querySelector('#x').onclick=closeSheet; d.querySelector('#back').onclick=openGames;
   d.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{ raceLeague=b.dataset.lg; openRaces(); });
   d.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{ raceSel=b.dataset.rb; openRaces(); });
   d.querySelector('#goRace').onclick=()=>{ if(!buyGuard()) return; const b=S.blobs.find(x=>x.id===raceSel); if(!b||raceReady(b)||S.coins<L.fee) return; S.coins-=L.fee; save(); runRace(b,L); };
@@ -1523,7 +1551,7 @@ function runRace(b,L){
       <div>${place===0?`${esc(b.name)} wins the ${L.name}!`:place<3?`${esc(b.name)} made the podium.`:`${esc(b.name)} gave it their all.`}</div>
       ${prize?`<div class="gold">+ ${coinSm()} ${fmt(prize)}</div>`:'<div class="muted small">No prize this time. Try breeding a faster blob.</div>'}
       <div class="small muted">${order.map((r,i)=>`${ord[i]} ${esc(r.name)}${r.me?' (you)':''}`).join(' · ')}</div>
-      <div class="grid2" style="width:100%"><button class="btn" id="rAgain">RACES</button><button class="btn p" id="rDone">DONE</button></div></div>`;
+      <div class="grid2" style="width:100%"><button class="btn" id="rAgain">RACE AGAIN</button><button class="btn p" id="rDone">DONE</button></div></div>`;
     cheerBtn.hidden=true; scrim.removeEventListener('click',block,true);
     d.querySelector('#rAgain').onclick=()=>openRaces(); d.querySelector('#rDone').onclick=closeSheet;
     if(place===0&&prize>=L.prizes[0]) toast(`${b.name} won ${fmt(prize)} coins!`,'coin');
@@ -1540,7 +1568,7 @@ const GOALS=[
   {t:'Buy a new blob from the MARKET',ok:()=>(S.stats.blobsBought||0)>=1,r:30,n:'market'},
   {t:'MERGE two grown-up blobs',ok:()=>S.merges>=1,r:30,n:'merge'},
   {t:'Collect your baby from the incubator',ok:()=>(S.stats.hatched||0)>=1||S.blobs.some(b=>!b.adult)||(S.stats.grown||0)>=1,r:20,n:'merge'},
-  {t:'Enter a race (MENU, then RACES)',ok:()=>(S.stats.races||0)>=1,r:30,n:'menu'},
+  {t:'Enter a race (MENU, then MINI GAMES)',ok:()=>(S.stats.races||0)>=1,r:30,n:'menu'},
   {t:'Help a baby grow up',ok:()=>(S.stats.grown||0)>=1,r:40,n:null},
   {t:'Sell a blob for coins',ok:()=>S.sold>=1,r:40,n:'market'}];
 function goalTick(){

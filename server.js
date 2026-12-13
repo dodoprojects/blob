@@ -34,6 +34,11 @@ const htmlSafe = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>'
 // The game file is read once at start-up (~2 MB). Each tester gets it with their name and
 // saved game slipped in just before the game's own script.
 const gameHtml = fs.readFileSync(GAME, 'utf8');
+const PUBLIC_FILES = {};
+for (const [name, type] of [['apple-touch-icon.png', 'image/png'], ['favicon.png', 'image/png'], ['icon-192.png', 'image/png'], ['icon-512.png', 'image/png'], ['icon-maskable-512.png', 'image/png'], ['manifest.webmanifest', 'application/manifest+json']]) {
+  try { PUBLIC_FILES['/' + name] = { type, body: fs.readFileSync(path.join(__dirname, 'public', name)) }; } catch {}
+}
+PUBLIC_FILES['/favicon.ico'] = PUBLIC_FILES['/favicon.png'];
 const SLOT = gameHtml.indexOf('<script>');
 function gameFor(user) {
   let save = 'null';
@@ -83,6 +88,12 @@ function loginPage(message, name) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Pocket Blobs · testers</title>
+<meta name="theme-color" content="#12102A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pocket Blobs">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
   html,body{margin:0;min-height:100%;background:#1B1740;color:#EDEBFF;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
@@ -181,6 +192,9 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+  // Icons and the app manifest are public so phones can show them on the home screen before sign-in.
+  const pub = PUBLIC_FILES[url.pathname];
+  if (pub && req.method === 'GET') return send(res, 200, pub.body, { 'Content-Type': pub.type, 'Cache-Control': 'public, max-age=86400' });
   if (url.pathname === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain' });
   if (url.pathname !== '/' && url.pathname !== '/index.html') return send(res, 302, '', { Location: '/' });
 
