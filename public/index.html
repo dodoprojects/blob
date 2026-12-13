@@ -1547,7 +1547,7 @@ function collectBaby(i){
   const inc=S.incubators[i]; if(!inc||HB().length>=capacity()) return;
   const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(inc.st&&inc.st.spark) setTimeout(()=>toast(`${b.name} was born with extra ${STATS.find(s=>s[0]===inc.st.spark)[1].toLowerCase()}!`,'spark'),600); if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
   setTab('habitat'); const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),150); sfx('baby');
-  toast(`Say hello to ${b.name}! Babies drink baby milk and get hungry quickly. It grows up in about ${fmtTime(growTarget(b)/TIMING.growCareBoost)} if you keep it fed and happy.`,'milk');
+  toast((S.stats.hatched||0)<=1?`Say hello to ${b.name}! Babies drink milk and grow up faster when they're happy.`:`Say hello to ${b.name}!`,'milk'); // the how-it-works part only for the very first baby
 }
 
 /* ---- market ---- */
