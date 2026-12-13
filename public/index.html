@@ -114,9 +114,10 @@ button{font:inherit;color:inherit}
 .xbtn{min-height:38px!important;width:40px;padding:0!important;font-size:12px!important}
 .sheet>.row:first-of-type,.screen .shead{padding-bottom:8px;border-bottom:2px solid var(--line);margin-bottom:-2px}
 .sheet h1,.screen .shead h1{font-size:13px;letter-spacing:1px;text-shadow:0 2px 0 var(--deep)}
-.btn{transition:filter .08s}
 .btn:active:not(:disabled){transform:translateY(2px)}
-.btn:not(:disabled):hover{filter:brightness(1.08) drop-shadow(0 3px 0 var(--deep))}
+/* hover effects only for a real mouse: on iPhone a hover change can swallow the first tap */
+@media (hover:hover) and (pointer:fine){.btn:not(:disabled):hover{filter:brightness(1.08) drop-shadow(0 3px 0 var(--deep))}}
+button,.btn,[data-go],[data-buy],[data-toy],[data-sup]{touch-action:manipulation}
 .toast{border-left:none}
 .toast>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cap{display:flex;align-items:center;gap:8px}
