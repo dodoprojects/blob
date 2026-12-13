@@ -395,6 +395,7 @@ const PATTERN_MULT = {Plain:1,Polka:2,Tiger:4,Fluffy:4.5,Cosmic:12};
 const SPECIALS = {Diamond:{value:25000,chance:.003},Lava:{value:15000,chance:.004},Bubble:{value:12000,chance:.004},Camo:{value:9000,chance:.005},Candy:{value:9000,chance:.005}};
 const SPECIAL_LIST = Object.keys(SPECIALS);
 const isSpecial = p => !!SPECIALS[p];
+const kindName=(c,p)=>isSpecial(p)?p:`${c} ${p}`; // one-of-a-kind blobs go by their own name, no colour
 const PATTERN_TIER = {Plain:0,Polka:1,Tiger:2,Fluffy:2,Cosmic:3};
 const TIER_NAME = ['Common','Uncommon','Rare','Legendary','Mythic','One of a kind'];
 const TIER_COL = ['#ABA5D6','#6EE7B7','#7CC4FF','#FFD23F','#FF8FC8','#BDF4FF'];
@@ -1254,7 +1255,7 @@ function tick(){
   try{ deliveryTick(); goalTick(); rescueCheck(); neglectCheck(); maybeOfferInstall(); if(!document.querySelector('.scrim')&&!document.querySelector('.racefs')) dailyGift(); }catch(e){}
   const now=Date.now(); const dt=Math.max(0,now-S.lastTick); S.lastTick=now; const events=[];
   for(const b of S.blobs){ if(b.adult) continue; b.grown+=dt*growRate(b,now);
-    if(b.grown>=growTarget(b)){ b.adult=true; stat('grown'); setLvl(b,'fedAt',Math.max(50,foodLvl(b,now)),now); const isNew=discover(b); events.push([b,isSpecial(b.pattern)?`WOW! ${b.name} is a one-of-a-kind ${b.pattern}!`:`${b.name} grew up into a ${b.colour} ${b.pattern}!${isNew?' NEW':''}`]); } }
+    if(b.grown>=growTarget(b)){ b.adult=true; stat('grown'); setLvl(b,'fedAt',Math.max(50,foodLvl(b,now)),now); const isNew=discover(b); events.push([b,isSpecial(b.pattern)?`WOW! ${b.name} is a one-of-a-kind ${b.pattern}!`:`${b.name} grew up into a ${kindName(b.colour,b.pattern)}!${isNew?' NEW':''}`]); } }
   ensureMarket(now); checkBadges();
   if(S.testMode){ if(S.coins<999999) S.coins=999999; if(S.food<999) S.food=999; if(S.milk<999) S.milk=999; if(S.soap<999) S.soap=999; }
   const sp=events.filter(([b])=>isSpecial(b.pattern)); if(sp.length){ for(const [b] of sp) setTimeout(()=>revealSpecial(b),300); events.splice(0,events.length,...events.filter(([b])=>!isSpecial(b.pattern))); save(); }
@@ -1379,7 +1380,7 @@ function closeDock(){ dockId=null; const d=document.getElementById('dock'); if(d
 function fillDock(){
   const b=S.blobs.find(x=>x.id===dockId), d=document.getElementById('dock'); if(!b||b.hab!==S.cur){ closeDock(); return; }
   const html=`<div style="display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center">${blobImg(b.colour,b.pattern,b.adult,40)}
-    <div style="min-width:0"><div class="cap" style="color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name.toUpperCase())}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.adult?`${b.colour} ${b.pattern}`:'Baby'}</div></div>
+    <div style="min-width:0"><div class="cap" style="color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name.toUpperCase())}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.adult?`${kindName(b.colour,b.pattern)}`:'Baby'}</div></div>
     <div style="display:flex;flex-direction:column;gap:3px">${needBars(b,true)}${b.adult?'':`<div class="row" style="gap:6px"><span class="cap" style="width:16px;text-align:center;flex:none">↑</span><div class="bar" style="height:8px"><div style="width:${Math.round(b.grown/growTarget(b)*100)}%"></div></div></div>`}</div></div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px">
       <button class="btn" data-a="feed" style="min-height:36px;font-size:8px;padding:2px">FEED</button><button class="btn" data-a="wash" style="min-height:36px;font-size:8px;padding:2px">WASH</button>
@@ -1414,7 +1415,7 @@ function miniStage(canvas,b){
 }
 function openBlob(id){
   const b=S.blobs.find(x=>x.id===id); if(!b) return;
-  const d=sheet(`<div class="row"><div><h1>${esc(b.name.toUpperCase())}</h1><div class="muted">${b.adult?`${b.colour} ${b.pattern}`:`Baby ${b.colour} · pattern unknown`}</div></div>
+  const d=sheet(`<div class="row"><div><h1>${esc(b.name.toUpperCase())}</h1><div class="muted">${b.adult?`${kindName(b.colour,b.pattern)}`:`Baby ${b.colour} · pattern unknown`}</div></div>
      ${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</div>
     <canvas id="mini" class="fr inset" style="width:100%;aspect-ratio:180/76;display:block;padding:0" aria-hidden="true"></canvas>
     <div class="fr inset row" style="padding:6px 8px;justify-content:flex-start;gap:10px"><span class="rar" style="background:#BDF4FF">${traitOf(b).toUpperCase()}</span><span class="small">${TRAITS[traitOf(b)].blurb}</span></div>
@@ -1467,7 +1468,7 @@ function moveBlob(id){
 function confirmSell(id){
   const b=S.blobs.find(x=>x.id===id); if(!b||isSpecial(b.pattern)) return; const v=sellValue(b);
   const d=sheet(`<h1>Sell ${esc(b.name)}?</h1><div class="card fr">${blobImg(b.colour,b.pattern,b.adult,64)}
-    <div class="grow"><div class="t">${b.adult?b.colour+' '+b.pattern:'Baby '+b.colour}</div><div style="display:flex;align-items:center;gap:6px;margin-top:4px">${coinSm()}<span class="num gold">${fmt(v)}</span></div>
+    <div class="grow"><div class="t">${b.adult?kindName(b.colour,b.pattern):'Baby '+b.colour}</div><div style="display:flex;align-items:center;gap:6px;margin-top:4px">${coinSm()}<span class="num gold">${fmt(v)}</span></div>
     ${happy(b)<90&&b.adult?'<div class="small muted">Feed, wash and play with it first for a better price.</div>':''}${!b.adult?'<div class="small muted">Babies sell cheap. Grown blobs are worth much more.</div>':''}</div></div>
     <div class="grid2"><button class="btn" id="no">KEEP</button><button class="btn g" id="yes">SELL</button></div>`);
   d.querySelector('#no').onclick=()=>openBlob(id);
@@ -1539,7 +1540,7 @@ function renderMerge(){
       ${info||`<div class="small muted" style="text-align:center">${adults.length<2?'You need two grown blobs to merge. Buy one at the Market or wait for a baby to grow up.':'Tap two grown blobs below to see what their baby might be.'}</div>`}
       <button class="btn p wide" id="doMerge" ${!(A&&B)||S.coins<MERGE_COST||free<0?'disabled':''}>${free<0?'ALL INCUBATORS BUSY':A&&B?`MERGE · ${coinSm()} ${MERGE_COST}`:'PICK TWO BLOBS'}</button></div>
     <div class="mtools"><span class="cap">SORT</span>${[['value','VALUE'],['colour','COLOUR'],['speed','STATS']].map(([k,n])=>`<button class="btn ${mergeSort===k?'g':''}" data-sort="${k}">${n}</button>`).join('')}<button class="btn" id="mRec" style="margin-left:auto">RECIPES ${rec.n}/${rec.of}</button></div>
-    <div class="mgrid">${sorted.map(b=>{ const n=mergePick.indexOf(b.id); return `<button class="pick" data-id="${b.id}" aria-pressed="${n>=0}">${n>=0?`<span class="pn">${n+1}</span>`:''}${blobImg(b.colour,b.pattern,true,40)}<span class="nm">${esc(b.name.toUpperCase())}</span><span class="small muted" style="font-size:12px;line-height:1">${b.colour}<br>${b.pattern}<br><span style="color:#BDF4FF">${traitOf(b)}</span></span></button>`; }).join('')}</div>
+    <div class="mgrid">${sorted.map(b=>{ const n=mergePick.indexOf(b.id); return `<button class="pick" data-id="${b.id}" aria-pressed="${n>=0}">${n>=0?`<span class="pn">${n+1}</span>`:''}${blobImg(b.colour,b.pattern,true,40)}<span class="nm">${esc(b.name.toUpperCase())}</span><span class="small muted" style="font-size:12px;line-height:1">${isSpecial(b.pattern)?b.pattern:b.colour+'<br>'+b.pattern}<br><span style="color:#BDF4FF">${traitOf(b)}</span></span></button>`; }).join('')}</div>
   </div>`;
   const g=view.querySelector('.mgrid'); if(g) g.scrollTop=st0;
   view.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{ sfx('ui'); const id=el.dataset.id; if(mergePick.includes(id)) mergePick=mergePick.filter(x=>x!==id); else { mergePick.push(id); if(mergePick.length>2) mergePick.shift(); } renderMerge(); });
@@ -1566,12 +1567,12 @@ function renderMarket(){
   const supply=(key,label,img,n,price)=>`<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:50px;align-items:center">${img}</div><div style="font-weight:600;font-size:14px;line-height:1.1">${label} ×${n}</div><button class="btn wide" data-sup="${key}|${n}|${price}" style="min-height:36px;font-size:8px;padding:2px" ${S.coins<price?'disabled':''}>${coinSm()} ${price}</button></div>`;
   let html=`<div class="awning-edge" aria-hidden="true"></div>
   <div class="row"><div><div class="cap" id="restock">NEW STOCK IN ${fmtTime(S.market.refreshAt-now).toUpperCase()}</div></div><button class="btn dustbtn" id="reroll" style="font-size:8px">RESTOCK ${dustSm(10)} 1</button></div>
-  <div class="card fr goldf">${blobImg(W.colour,W.pattern,true,56)}<div class="grow"><div class="cap" style="color:var(--gold)">WANTED · ×2 PRICE</div><div class="t">${W.colour} ${W.pattern}</div><div class="small muted">A collector pays double. Changes in ${fmtTime(W.until-now)}.</div></div>
+  <div class="card fr goldf">${blobImg(W.colour,W.pattern,true,56)}<div class="grow"><div class="cap" style="color:var(--gold)">WANTED · ×2 PRICE</div><div class="t">${kindName(W.colour,W.pattern)}</div><div class="small muted">A collector pays double. Changes in ${fmtTime(W.until-now)}.</div></div>
     <span style="display:flex;align-items:center;gap:6px">${coinSm()}<span class="num gold">${fmt(baseValue(W.colour,W.pattern)*2)}</span></span></div>
   ${deliveries().length?`<div class="cap">ON THE WAY</div><div style="display:flex;flex-direction:column;gap:6px">${deliveries().map(d=>`<div class="card fr inset" data-del="${d.id}"><div style="width:40px;display:flex;justify-content:center">${deliveryIcon(d)}</div><div class="grow"><div class="t">${deliveryLabel(d)}</div><div class="small muted">${d.waiting?`Waiting for room in Home ${habIndex(S.habitats.find(x=>x.id===d.hab)||curHab())}`:`Arrives in <span class="tm">${fmtTime(d.at-now)}</span>`}</div></div>${d.waiting?'':`<button class="btn dustbtn" data-rush="${d.id}" style="min-height:36px;font-size:8px">RUSH ${dustSm(10)} ${rushCost(d)}</button>`}</div>`).join('')}</div>`:''}
   <div class="cap">BLOBS FOR SALE${full?' · THIS HOME IS FULL':''}${deliveryTime('blob',100)?' · DELIVERED':''}</div>
   <div class="grid2">${S.market.items.map((it,i)=>`<div class="fr tile ${it.pattern==='Cosmic'?'goldf':''}"><div class="pedestal" style="${it.sold?'opacity:.3':''}">${blobImg(it.colour,it.pattern,true,64)}</div>
-    <div style="font-weight:600">${it.colour} ${it.pattern}</div><div style="display:flex;gap:4px;justify-content:center">${rarity(it.colour,it.pattern)}${dexHas(it.colour,it.pattern)?'':'<span class="newtag">NEW</span>'}</div>${it.trait?`<div class="small" style="color:#BDF4FF;text-align:center">${it.trait}</div>`:''}${it.st?statChips(it.st):''}
+    <div style="font-weight:600">${kindName(it.colour,it.pattern)}</div><div style="display:flex;gap:4px;justify-content:center">${rarity(it.colour,it.pattern)}${dexHas(it.colour,it.pattern)?'':'<span class="newtag">NEW</span>'}</div>${it.trait?`<div class="small" style="color:#BDF4FF;text-align:center">${it.trait}</div>`:''}${it.st?statChips(it.st):''}
     <button class="btn wide ${it.pattern==='Cosmic'?'g':''}" data-buy="${i}" ${it.sold||full||HB().length+pendingFor(S.cur,'blob')>=capacity()||S.coins<it.price?'disabled':''}>${it.sold?'SOLD':coinSm()+' '+fmt(it.price)}</button>${!it.sold&&deliveryTime('blob',it.price)?`<div class="small muted" style="font-size:13px">Delivery ${fmtTime(deliveryTime('blob',it.price))}</div>`:''}</div>`).join('')}</div>
   <div class="cap">SUPPLIES · ${S.food} FOOD · ${S.milk} MILK · ${S.soap} SOAP${deliveryTime('sup',0)?` · DELIVERY ${fmtTime(deliveryTime('sup',0)).toUpperCase()}`:''}</div>
   <div class="grid3">
@@ -1597,7 +1598,7 @@ function renderMarket(){
   view.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const it=S.market.items[+el.dataset.buy]; if(it.sold||S.coins<it.price||HB().length>=capacity()) return;
     if(HB().length+pendingFor(S.cur,'blob')>=capacity()) return;
     S.coins-=it.price; it.sold=true; stat('blobsBought'); const dur=order('blob',{colour:it.colour,pattern:it.pattern,st:it.st,trait:it.trait},it.price); sfx(it.pattern==='Cosmic'?'star':'buy');
-    if(dur) toast(`${it.colour} ${it.pattern} ordered! Arriving in ${fmtTime(dur)}.`,'heart'); renderMarket(); });
+    if(dur) toast(`${kindName(it.colour,it.pattern)} ordered! Arriving in ${fmtTime(dur)}.`,'heart'); renderMarket(); });
   view.querySelectorAll('[data-sup]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const [k,n,p]=el.dataset.sup.split('|'); if(S.coins<+p) return; S.coins-=+p; const dur=order('sup',{key:k,n:+n},+p); if(dur) toast(`${n} ${k==='milk'?'baby milk':k} on the way. Arriving in ${fmtTime(dur)}.`,k==='food'?'food':k); else toast(`+${n} ${k==='milk'?'baby milk':k}`,k==='food'?'food':k); renderMarket(); });
   view.querySelectorAll('[data-hat]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const H=HAT_SHOP.find(x=>x.k===el.dataset.hat); if(!H||S.coins<H.price) return; S.coins-=H.price; hatsOwned()[H.k]=(hatsOwned()[H.k]||0)+1; stat('hats'); save(); sfx('buy'); toast(`${H.name} added to the hat box!`,'spark'); renderMarket(); });
   view.querySelectorAll('[data-toy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const k=el.dataset.toy, T=TOYS[k]; if(S.coins<T.price) return; if(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)+pendingFor(h.id,'toy')>=MAX_TOYS) return;
@@ -1843,7 +1844,7 @@ function deliveryTime(kind,price){ const D=TIMING.delivery; if(!(S.stats&&S.stat
 function pendingFor(hab,kind){ return deliveries().filter(d=>d.hab===hab&&d.kind===kind).length; }
 function order(kind,payload,price,hab){ const dur=deliveryTime(kind,price); stat('del_'+kind); const d={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,payload,hab:hab||S.cur,at:Date.now()+dur,dur};
   deliveries().push(d); if(!dur) receive(d,true); save(); return dur; }
-function deliveryLabel(d){ const p=d.payload; return d.kind==='blob'?`${p.colour} ${p.pattern}`:d.kind==='toy'?TOYS[p.kind].name:`${p.n} ${p.key==='milk'?'baby milk':p.key}`; }
+function deliveryLabel(d){ const p=d.payload; return d.kind==='blob'?`${kindName(p.colour,p.pattern)}`:d.kind==='toy'?TOYS[p.kind].name:`${p.n} ${p.key==='milk'?'baby milk':p.key}`; }
 function deliveryIcon(d,s=36){ const p=d.payload; return d.kind==='blob'?blobImg(p.colour,p.pattern,true,s):d.kind==='toy'?`<img src="${ITEMS.toys[p.kind].src}" style="max-width:${s}px;max-height:${s}px;image-rendering:pixelated" alt="">`:iconImg(p.key==='food'?'food':p.key,2); }
 function receive(d,quiet){ const p=d.payload, h=S.habitats.find(x=>x.id===d.hab)||curHab();
   if(d.kind==='sup'){ S[p.key]+=p.n; }
