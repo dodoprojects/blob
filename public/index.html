@@ -88,7 +88,7 @@ button{font:inherit;color:inherit}
 .actionbar .badge{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;background:var(--red);color:#fff;font-family:var(--px);font-size:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--deep)}
 .actionbar .dot{position:absolute;top:0;right:6px;width:8px;height:8px;background:var(--gold);box-shadow:0 0 0 2px var(--deep)}
 /* slide-up screens over the live scene */
-.screen{position:absolute;left:6px;right:6px;top:var(--menuTop);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:8;display:flex;flex-direction:column;animation:up .2s steps(5)}
+.screen{position:absolute;left:6px;right:6px;top:var(--menuTop);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:9;display:flex;flex-direction:column;animation:up .2s steps(5)}
 .screen[hidden]{display:none}
 .screen .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px}
 .screen main{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 4px 10px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
@@ -125,11 +125,11 @@ main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .floatnum{position:absolute;z-index:80;font-family:var(--px);font-size:10px;pointer-events:none;animation:floatUp .9s ease-out forwards;text-shadow:0 2px 0 var(--deep)}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
 .offs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.off{position:relative;width:58px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line)}
+.off{position:relative;width:46px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line)}
 .off.new{box-shadow:inset 0 0 0 2px var(--gold)}
 .off .num{font-size:8px}
 .off .nw{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:6px;background:var(--gold);color:#2E2000;padding:2px 3px;z-index:1}
-.off.mys .q{height:40px;display:flex;align-items:center;font-family:var(--px);font-size:18px;color:var(--mut)}
+.off.mys .q{height:30px;display:flex;align-items:center;font-family:var(--px);font-size:18px;color:var(--mut)}
 .newtag{font-family:var(--px);font-size:7px;background:var(--gold);color:#2E2000;padding:2px 4px}
 .hov{flex-shrink:0;position:relative;padding:0;overflow:hidden;cursor:pointer;color:inherit;font:inherit;text-align:left;width:100%}
 .hov .scn{height:86px;background-size:300px auto;background-position:center 42%;background-repeat:no-repeat;image-rendering:pixelated;display:flex;align-items:flex-end;padding:0 6px 4px;gap:0}
@@ -263,10 +263,10 @@ html.big .cap{font-size:9px}
 .pick[aria-pressed="true"]{border-image-source:var(--f-sel)}
 .mlab{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px}
 .minc-row{display:flex;gap:6px}
-.minc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 6px;min-height:72px;justify-content:center}
-.mbench{padding:8px;display:flex;flex-direction:column;gap:8px}
+.minc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 4px 4px;min-height:60px;justify-content:center}
+.mbench{padding:6px 8px;display:flex;flex-direction:column;gap:6px}
 .mtop{display:grid;grid-template-columns:1fr 64px 1fr;gap:6px;align-items:stretch}
-.mslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:4px;color:inherit;font:inherit;cursor:pointer}
+.mslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:70px;padding:4px;color:inherit;font:inherit;cursor:pointer}
 .mslot.empty{cursor:default}
 .mslot .nm{font-family:var(--px);font-size:8px}
 .mslot .x{position:absolute;right:4px;top:0;font-size:16px;color:var(--mut)}
@@ -1540,9 +1540,8 @@ function renderMerge(){
     const outs=[]; for(const [c,pc] of cols) for(const [pt,pp] of pats) outs.push({c,p:pt,pr:pc*pp}); outs.sort((x,y)=>y.pr-x.pr);
     const mutCol=cols[0][0];
     info=`<div class="cap" style="justify-content:center">POSSIBLE BABIES</div>
-      <div class="offs">${outs.slice(0,7).map(o=>`<div class="off ${dexHas(o.c,o.p)?'':'new'}">${dexHas(o.c,o.p)?'':'<span class="nw">NEW</span>'}${blobImg(o.c,o.p,true,40)}<span class="num">${Math.max(1,Math.round(o.pr*100))}%</span></div>`).join('')}
+      <div class="offs">${outs.slice(0,7).map(o=>`<div class="off ${dexHas(o.c,o.p)?'':'new'}">${dexHas(o.c,o.p)?'':'<span class="nw">NEW</span>'}${blobImg(o.c,o.p,true,30)}<span class="num">${Math.max(1,Math.round(o.pr*100))}%</span></div>`).join('')}
         ${o.mut?`<div class="off mys"><span class="q">?</span><span class="num">${Math.round(o.mut*100)}%</span></div>`:''}</div>
-      <div class="small muted" style="text-align:center;font-size:14px">${outs.some(x=>!dexHas(x.c,x.p))?'Blobs tagged NEW aren\'t in your Blobdex yet. ':''}${o.mut?'The ? is a surprise pattern.':''}</div>
       ${statChips(so)}`; }
   else mid=`<div class="mmid"><span style="font-family:var(--px);font-size:16px;color:var(--mint)">+</span></div>`;
   const val=b=>baseValue(b.colour,b.pattern);
