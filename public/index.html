@@ -1239,17 +1239,17 @@ function rescueCheck(){
   const cheapest=Math.min(...S.market.items.filter(i=>!i.sold).map(i=>i.price),Infinity);
   if(S.coins>=Math.min(cheapest,55)) return;
   const c=BASE_COLOURS[Math.floor(Math.random()*4)], b=makeBlob(c,'Plain',true); b.hab=S.cur; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); discover(b); S.coins+=20; stat('rescues'); save();
-  if(tab==='habitat'){ const a=actorFor(b); a.pop=400; } toast(`A stray blob called ${b.name} wandered in looking for a home! Here are 20 coins to help.`,'heart'); }
+  if(tab==='habitat'){ const a=actorFor(b); a.pop=400; } toast(`${b.name} wandered in looking for a home! +20 coins`,{c:b.colour,p:b.pattern}); }
 function growRate(b,now=Date.now()){ return foodLvl(b,now)<=0?.25:happy(b)>=70?TIMING.growCareBoost:1; }
 function tick(){
   try{ deliveryTick(); goalTick(); rescueCheck(); neglectCheck(); maybeOfferInstall(); if(!document.querySelector('.scrim')&&!document.querySelector('.racefs')) dailyGift(); }catch(e){}
   const now=Date.now(); const dt=Math.max(0,now-S.lastTick); S.lastTick=now; const events=[];
   for(const b of S.blobs){ if(b.adult) continue; b.grown+=dt*growRate(b,now);
-    if(b.grown>=growTarget(b)){ b.adult=true; stat('grown'); setLvl(b,'fedAt',Math.max(50,foodLvl(b,now)),now); const isNew=discover(b); events.push([b,isSpecial(b.pattern)?`WOW! ${b.name} grew up into a one-of-a-kind ${b.pattern.toUpperCase()} blob!`:`${b.name} grew up! It's a ${b.colour} ${b.pattern}${isNew?' — new in your Blobdex!':''}`]); } }
+    if(b.grown>=growTarget(b)){ b.adult=true; stat('grown'); setLvl(b,'fedAt',Math.max(50,foodLvl(b,now)),now); const isNew=discover(b); events.push([b,isSpecial(b.pattern)?`WOW! ${b.name} is a one-of-a-kind ${b.pattern}!`:`${b.name} grew up into a ${b.colour} ${b.pattern}!${isNew?' NEW':''}`]); } }
   ensureMarket(now); checkBadges();
   if(S.testMode){ if(S.coins<999999) S.coins=999999; if(S.food<999) S.food=999; if(S.milk<999) S.milk=999; if(S.soap<999) S.soap=999; }
   const sp=events.filter(([b])=>isSpecial(b.pattern)); if(sp.length){ for(const [b] of sp) setTimeout(()=>revealSpecial(b),300); events.splice(0,events.length,...events.filter(([b])=>!isSpecial(b.pattern))); save(); }
-  if(events.length){ for(const [b] of events){ if(b.hab===S.cur){ const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),200); } } sfx('levelup'); toast(events.map(e=>e[1]).join(' '),'spark'); save(); if(tab!=='habitat') render(); }
+  if(events.length){ for(const [b] of events){ if(b.hab===S.cur){ const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),200); } } sfx('levelup'); for(const [b,m] of events) toast(m,{c:b.colour,p:b.pattern}); save(); if(tab!=='habitat') render(); }
   updateLive();
 }
 
@@ -1547,7 +1547,7 @@ function collectBaby(i){
   const inc=S.incubators[i]; if(!inc||HB().length>=capacity()) return;
   const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(inc.st&&inc.st.spark) setTimeout(()=>toast(`${b.name} was born with extra ${STATS.find(s=>s[0]===inc.st.spark)[1].toLowerCase()}!`,'spark'),600); if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
   setTab('habitat'); const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),150); sfx('baby');
-  toast((S.stats.hatched||0)<=1?`Say hello to ${b.name}! Babies drink milk and grow up faster when they're happy.`:`Say hello to ${b.name}!`,'milk'); // the how-it-works part only for the very first baby
+  toast(`Say hello to ${b.name}!`,{c:b.colour,p:'Baby'});
 }
 
 /* ---- market ---- */
@@ -1840,7 +1840,7 @@ function receive(d,quiet){ const p=d.payload, h=S.habitats.find(x=>x.id===d.hab)
   if(d.kind==='sup'){ S[p.key]+=p.n; }
   else if(d.kind==='toy'){ const [x,y]=placeToy(h,p.kind); h.toys.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),kind:p.kind,x:Math.round(x),y:Math.round(y)}); if(h.id===S.cur) resetActors(); }
   else { if(HB(h).length>=capacity(h)){ d.waiting=true; return false; } const b=makeBlob(p.colour,p.pattern,true,p.st); if(p.trait) b.trait=p.trait; b.hab=h.id; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); const isNew=discover(b); if(h.id===S.cur){ const a=actorFor(b); a.pop=400; }
-    if(!quiet) toast(`${b.name} the ${p.colour} ${p.pattern} has arrived!${isNew?' New in your Blobdex!':''}`,'heart'); else toast(`${b.name} the ${p.colour} ${p.pattern} moved in!${isNew?' New in your Blobdex!':''}`,'heart'); }
+    toast(`${b.name} has arrived!${isNew?' NEW':''}`,{c:b.colour,p:b.pattern}); }
   S.deliveries=deliveries().filter(x=>x!==d); if(d.kind!=='blob'&&!quiet) toast(`Delivery! ${deliveryLabel(d)} ${d.kind==='toy'?'is in Home '+habIndex(h):'arrived'}.`,d.kind==='sup'?(p.key==='food'?'food':p.key):'spark');
   sfx('buy'); save(); return true; }
 function deliveryTick(){ const now=Date.now(); for(const d of [...deliveries()]) if(now>=d.at) receive(d); }
@@ -2143,7 +2143,7 @@ function toast(msg,icon){ const cur=document.querySelector('.toast');
   showToast(msg,icon); }
 function nextToast(){ if(toastQ.length){ const [m,i]=toastQ.shift(); showToast(m,i); } }
 function showToast(msg,icon){ const old=document.querySelector('.toast'); if(old) old.remove(); const t=document.createElement('div'); t.className='toast fr alt'; t.setAttribute('role','status'); toastAt=Date.now();
-  const ic=icon==='milk'||icon==='soap'?`<img src="${ITEMS[icon].src}" width="24" height="24" alt="" style="display:block">`:icon?iconImg(icon,2):'';
+  const ic=icon&&typeof icon==='object'?`<span style="flex:none;width:30px;display:flex;justify-content:center">${blobImg(icon.c,icon.p,true,icon.p==='Baby'?24:30)}</span>`:icon==='milk'||icon==='soap'?`<img src="${ITEMS[icon].src}" width="24" height="24" alt="" style="display:block">`:icon?iconImg(icon,2):'';
   t.innerHTML=`${ic}<span>${esc(msg)}</span>`; document.getElementById('app').appendChild(t); clearTimeout(toastT); toastT=setTimeout(()=>{ t.remove(); nextToast(); },toastQ.length?2400:3800); t.onclick=()=>{ t.remove(); clearTimeout(toastT); nextToast(); }; }
 
 (function catchUp(){ const now=Date.now(), away=now-(S.lastTick||now); if(away<60000) return;
