@@ -167,13 +167,21 @@ main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .title .ver{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);font-family:var(--px);font-size:8px;color:var(--dim)}
 /* goals */
 .goal[hidden],.inst[hidden],.hov[hidden],.minc[hidden]{display:none!important}
-.goal{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:6;max-width:min(280px,calc(100% - 132px));display:flex;gap:8px;align-items:center;padding:5px 8px;cursor:pointer;animation:gIn .4s ease-out}
+.goal{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 50px);z-index:6;width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:none;color:inherit;animation:gIn .4s ease-out}
+.goal img{width:18px!important;height:18px!important}
+.goal .gb{position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:0 4px;background:var(--red);color:#fff;font-family:var(--px);font-size:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--deep)}
+.goal .gb:empty{display:none}
+.gl{display:flex;align-items:center;gap:10px;padding:7px 9px}
+.gl .ck{width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:10px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line)}
+.gl.done{opacity:.55}.gl.done .ck{background:var(--mint);color:#0B2A1F;box-shadow:none}
+.gl .tx{flex:1;font-size:16px;line-height:1.15}
+.gl .pr{height:6px;margin-top:4px}
 .goal .gn{font-family:var(--px);font-size:8px;color:var(--gold);white-space:nowrap}
 .goal .gt{font-size:15px;line-height:1.15}
 .goal.done{animation:gDone .6s ease-out}
 @keyframes gIn{from{transform:translateX(-30px);opacity:0}}
 @keyframes gDone{40%{transform:scale(1.08)}}
-#app:has(.goal:not([hidden])) .hud-cards{top:calc(env(safe-area-inset-top) + 104px)}
+#app:has(.goal:not([hidden])) .hud-cards{top:calc(env(safe-area-inset-top) + 50px);left:50px;width:min(280px,calc(100% - 58px))}
 .nudge{animation:nudge .5s ease-in-out 4}
 @keyframes nudge{50%{transform:translateY(-6px);filter:brightness(1.5)}}
 /* stats */
@@ -310,7 +318,7 @@ input.txt{font:inherit;font-size:18px;padding:8px 10px;background:#0B0A1C;color:
       </button>
     </div>
   </div>
-  <div class="goal fr" id="goal" hidden role="button" aria-live="polite"><span class="gn" id="goalN"></span><span class="gt" id="goalT"></span></div>
+  <button class="goal fr" id="goal" hidden aria-label="Goals"><span id="goalIc"></span><span class="gb" id="goalB"></span></button>
   <div class="hud-cards" id="habInfo" hidden></div>
   <div class="title" id="title"><div id="stars"></div>
     <h1>POCKET<span>BLOBS</span></h1>
@@ -2104,15 +2112,48 @@ const GOALS=[
   {t:'Enter a race (MENU, then MINI GAMES)',ok:()=>(S.stats.races||0)>=1,r:30,n:'menu'},
   {t:'Help a baby grow up',ok:()=>(S.stats.grown||0)>=1,r:40,n:null},
   {t:'Sell a blob for coins',ok:()=>S.sold>=1,r:40,n:'market'}];
+
+/* ---- daily goals: three small jobs a day, refreshed at midnight ---- */
+const DAILY_POOL=[
+  {id:'feed',t:'Feed your blobs 6 times',v:()=>S.stats.feeds||0,n:6},
+  {id:'wash',t:'Give 3 baths',v:()=>S.stats.washes||0,n:3},
+  {id:'pet',t:'Give 10 cuddles',v:()=>S.stats.pets||0,n:10},
+  {id:'merge',t:'Merge two blobs',v:()=>S.merges||0,n:1},
+  {id:'race',t:'Enter a race',v:()=>S.stats.races||0,n:1},
+  {id:'tower',t:'Play Bounce Tower',v:()=>S.stats.towers||0,n:1},
+  {id:'sell',t:'Sell a blob',v:()=>S.sold||0,n:1},
+  {id:'hatch',t:'Collect a baby',v:()=>S.stats.hatched||0,n:1}];
+const DAILY_REWARD=30, DAILY_BONUS_DUST=2;
+function dailyGoals(){ if(!S.stats) S.stats={}; const k=dayKey(Date.now());
+  if(!S.daily||S.daily.day!==k){ const pool=DAILY_POOL.filter(d=>d.id!=='race'&&d.id!=='tower'||S.blobs.some(b=>b.adult)).slice().sort(()=>Math.random()-.5).slice(0,3);
+    S.daily={day:k,tasks:pool.map(d=>({id:d.id,base:d.v(),done:false})),bonus:false}; }
+  return S.daily; }
+function dailyProgress(task){ const d=DAILY_POOL.find(x=>x.id===task.id); return d?Math.min(d.n,Math.max(0,d.v()-task.base)):0; }
+function dailyTick(){ if(!titleGone) return; const D=dailyGoals(); let changed=false;
+  for(const task of D.tasks){ const d=DAILY_POOL.find(x=>x.id===task.id); if(!d||task.done) continue; if(dailyProgress(task)>=d.n){ task.done=true; changed=true; S.coins+=DAILY_REWARD; sfx('levelup'); toast(`Daily goal done! +${DAILY_REWARD} coins`,'coin'); } }
+  if(!D.bonus&&D.tasks.every(x=>x.done)){ D.bonus=true; S.dust=dustOf()+DAILY_BONUS_DUST; changed=true; toast(`All of today's goals done! +${DAILY_BONUS_DUST} Stardust`,'spark'); }
+  if(changed){ save(); header(); const el=document.getElementById('goal'); if(el){ el.classList.remove('done'); void el.offsetWidth; el.classList.add('done'); } if(document.getElementById('goalsSheet')) openGoals(); } }
+function goalsLeft(){ const D=dailyGoals(); return D.tasks.filter(x=>!x.done).length+(S.goal<GOALS.length?1:0); }
+function openGoals(){ sfx('ui'); const D=dailyGoals();
+  const row=(done,txt,right,prog)=>`<div class="fr ${done?'inset':'alt'} gl ${done?'done':''}"><span class="ck">${done?'✓':''}</span><div class="tx">${txt}${prog!=null?`<div class="bar pr"><div style="width:${prog}%"></div></div>`:''}</div>${right}</div>`;
+  const d=sheet(`<div class="row" id="goalsSheet"><h1>Goals</h1><button class="btn xbtn" id="x" aria-label="Close">X</button></div>
+    <div class="cap">TODAY'S GOALS · NEW ONES TOMORROW</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${D.tasks.map(task=>{ const g=DAILY_POOL.find(x=>x.id===task.id); if(!g) return ''; const p=dailyProgress(task);
+      return row(task.done,g.t,`<span class="small gold" style="white-space:nowrap">${task.done?'Done':coinSm()+' '+DAILY_REWARD}</span>`,task.done?null:Math.round(p/g.n*100)); }).join('')}
+      ${row(D.bonus,'Finish all three',`<span class="small" style="white-space:nowrap;color:#D9C2FF">${D.bonus?'Done':dustSm()+' '+DAILY_BONUS_DUST}</span>`,null)}</div>
+    ${S.goal<GOALS.length?`<div class="cap">STARTER GOALS · ${S.goal}/${GOALS.length}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${GOALS.map((g,i)=>i<S.goal-1||i>S.goal+2?'':row(i<S.goal,g.t,`<span class="small gold" style="white-space:nowrap">${i<S.goal?'Done':'+'+g.r}</span>`,null)).join('')}</div>
+    ${GOALS[S.goal].n?'<button class="btn p wide" id="goShow">SHOW ME</button>':''}`:''}`);
+  d.querySelector('#x').onclick=closeSheet; const gs=d.querySelector('#goShow'); if(gs) gs.onclick=()=>{ closeSheet(); goalNudge(); }; }
 function goalTick(){
   if(typeof S.goal!=='number') S.goal=S.started&&(S.sold||S.merges)?GOALS.length:0;
   let got=0, n=0; while(S.goal<GOALS.length&&GOALS[S.goal].ok()){ got+=GOALS[S.goal].r; S.goal++; n++; }
   if(n){ S.coins+=got; S.dust=dustOf()+2*n; save(); sfx('levelup'); const el=document.getElementById('goal'); el.classList.remove('done'); void el.offsetWidth; el.classList.add('done');
     toast(S.goal>=GOALS.length?`All goals done! +${got} coins and ${2*n} Stardust. You're a real blob keeper now.`:`Goal complete! +${got} coins and ${2*n} Stardust`,'coin'); }
+  dailyTick();
   const el=document.getElementById('goal'); if(!el) return;
-  if(S.goal>=GOALS.length||!titleGone){ el.hidden=true; return; }
-  el.hidden=false; const g=GOALS[S.goal]; const nn=`GOAL ${S.goal+1}/${GOALS.length}`, tt=`${g.t} <span class="gold small">+${g.r}</span>`;
-  if(el.dataset.h!==nn+tt){ el.dataset.h=nn+tt; document.getElementById('goalN').textContent=nn; document.getElementById('goalT').innerHTML=tt; }
+  if(!titleGone){ el.hidden=true; return; }
+  el.hidden=false; const left=goalsLeft(), gb=document.getElementById('goalB'); const s=left?String(left):''; if(gb.textContent!==s) gb.textContent=s;
 }
 function goalNudge(){ const g=GOALS[S.goal]; if(!g) return; let el=null;
   if(g.n==='menu') el=document.getElementById('menuBtn'); else if(g.n) el=document.querySelector(`.actionbar [data-tab="${g.n}"]`)||[...document.querySelectorAll('.actionbar button')].find(b=>b.textContent.trim().toLowerCase().startsWith(g.n));
@@ -2136,7 +2177,8 @@ let titleGone=false;
     if(firstRun) setTimeout(()=>toast('Welcome to your pod! These two blobs are yours to look after.','heart'),700); goalTick(); }
   if(new URLSearchParams(location.search).has('skipintro')){ titleGone=true; T.remove(); }
 })();
-document.getElementById('goal').onclick=goalNudge;
+document.getElementById('goal').onclick=openGoals;
+document.getElementById('goalIc').innerHTML=(()=>{ const G=['..aaaaa..','.abbbbba.','.abaaaba.','.abbbbba.','.abaaaba.','.abbbbba.','.abaaaba.','.abbbbba.','..aaaaa..'], P={a:'#6B4A2A',b:'#F4E3BF'}; const c=document.createElement('canvas'); c.width=9; c.height=9; const g=c.getContext('2d'); G.forEach((r,y)=>[...r].forEach((ch,x)=>{ if(P[ch]){ g.fillStyle=P[ch]; g.fillRect(x,y,1,1); } })); g.fillStyle='#2E9466'; g.fillRect(2,2,1,1); g.fillRect(2,4,1,1); return `<img src="${c.toDataURL()}" width="27" height="27" alt="" style="image-rendering:pixelated;display:block">`; })();
 
 let lastBuy=0; function buyGuard(){ const n=Date.now(); if(n-lastBuy<350) return false; lastBuy=n; return true; }
 function toast(msg,icon){ const cur=document.querySelector('.toast');
