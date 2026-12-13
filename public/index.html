@@ -598,7 +598,7 @@ const ICONS={
  pspark:["..s..",".srs.","srwrs",".srs.","..s.."],
 };
 function iconCanvas(rows,scale=1){ const h=rows.length,w=Math.max(...rows.map(r=>r.length)); const c=document.createElement('canvas'); c.width=w*scale; c.height=h*scale; const x=c.getContext('2d'); rows.forEach((r,yy)=>[...r].forEach((ch,xx)=>{ if(PAL[ch]){ x.fillStyle=PAL[ch]; x.fillRect(xx*scale,yy*scale,scale,scale);} })); return c; }
-function iconImg(name,scale=2,extra=''){ return `<img alt="" src="${iconCanvas(ICONS[name],1).toDataURL()}" width="${ICONS[name][0].length*scale}" height="${ICONS[name].length*scale}" style="display:block;${extra}">`; }
+function iconImg(name,scale=2,extra=''){ if(!ICONS[name]) name='spark'; return `<img alt="" src="${iconCanvas(ICONS[name],1).toDataURL()}" width="${ICONS[name][0].length*scale}" height="${ICONS[name].length*scale}" style="display:block;${extra}">`; }
 function mono(rows,s=3){ let r=''; rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(ch==='#') r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`; if(ch==='+') r+=`<rect x="${x}" y="${y}" width="1" height="1" opacity=".45"/>`; })); return `<svg aria-hidden="true" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*s}" height="${rows.length*s}" fill="currentColor" shape-rendering="crispEdges" style="display:block">${r}</svg>`; }
 const NAV={
  habitat:[".....##.....","....####....","...######...","..########..",".##########.","############","+##########+",".###....###.",".###.##.###.",".###.##.###.",".###....###.",".##########."],
@@ -1326,7 +1326,8 @@ function render(){
   header(); const scr=document.getElementById('screen');
   if(tab==='habitat'){ scr.hidden=true; updateLive(); return; }
   scr.hidden=false; document.getElementById('habInfo').hidden=true; document.getElementById('screenTitle').textContent=TITLES[tab];
-  if(tab==='merge') renderMerge(); else if(tab==='market') renderMarket(); else if(tab==='badges') renderBadges(); else renderDex();
+  try{ if(tab==='merge') renderMerge(); else if(tab==='market') renderMarket(); else if(tab==='badges') renderBadges(); else renderDex(); }
+  catch(e){ console.error(e); view.innerHTML=`<div class="fr inset" style="padding:12px">Something went wrong drawing this screen. Please tell the developer: <span class="small muted">${esc(String(e&&e.message||e))}</span></div>`; }
 }
 function feedOne(b,now=Date.now()){ const key=b.adult?'food':'milk'; if(S[key]<=0) return false; S[key]--; stat('feeds'); setLvl(b,'fedAt',foodLvl(b,now)+(b.adult?50:60),now); return true; }
 function feedAll(){
@@ -1854,7 +1855,7 @@ function pendingFor(hab,kind){ return deliveries().filter(d=>d.hab===hab&&d.kind
 function order(kind,payload,price,hab){ const dur=deliveryTime(kind,price); stat('del_'+kind); const d={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,payload,hab:hab||S.cur,at:Date.now()+dur,dur};
   deliveries().push(d); if(!dur) receive(d,true); save(); return dur; }
 function deliveryLabel(d){ const p=d.payload; return d.kind==='blob'?`${kindName(p.colour,p.pattern)}`:d.kind==='toy'?TOYS[p.kind].name:`${p.n} ${p.key==='milk'?'baby milk':p.key}`; }
-function deliveryIcon(d,s=36){ const p=d.payload; return d.kind==='blob'?blobImg(p.colour,p.pattern,true,s):d.kind==='toy'?`<img src="${ITEMS.toys[p.kind].src}" style="max-width:${s}px;max-height:${s}px;image-rendering:pixelated" alt="">`:iconImg(p.key==='food'?'food':p.key,2); }
+function deliveryIcon(d,s=36){ const p=d.payload; return d.kind==='blob'?blobImg(p.colour,p.pattern,true,s):d.kind==='toy'?`<img src="${ITEMS.toys[p.kind].src}" style="max-width:${s}px;max-height:${s}px;image-rendering:pixelated" alt="">`:p.key==='food'?iconImg('food',2):`<img src="${ITEMS[p.key].src}" width="28" height="28" alt="" style="image-rendering:pixelated">`; }
 function receive(d,quiet){ const p=d.payload, h=S.habitats.find(x=>x.id===d.hab)||curHab();
   if(d.kind==='sup'){ S[p.key]+=p.n; }
   else if(d.kind==='toy'){ const [x,y]=placeToy(h,p.kind); h.toys.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),kind:p.kind,x:Math.round(x),y:Math.round(y)}); if(h.id===S.cur) resetActors(); }
