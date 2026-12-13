@@ -43,7 +43,7 @@ const SLOT = gameHtml.indexOf('<script>');
 function gameFor(user) {
   let save = 'null';
   try { const text = fs.readFileSync(path.join(SAVES, user.id + '.json'), 'utf8'); JSON.parse(text); save = text; } catch {}
-  const boot = { id: user.id, name: user.name };
+  const boot = { id: user.id, name: user.name, now: Date.now() }; // the game keeps time by the server's clock, not the phone's
   const js = `window.BLOB_SERVER=${JSON.stringify(boot)};window.BLOB_SERVER.save=${save};`.replace(/</g, '\\u003c');
   return gameHtml.slice(0, SLOT) + '<script>' + js + '</script>' + gameHtml.slice(SLOT);
 }
@@ -183,11 +183,13 @@ const server = http.createServer((req, res) => {
       try {
         const old = JSON.parse(fs.readFileSync(file, 'utf8'));
         // never let an older copy (say, from another device) overwrite a newer one
-        if ((old.savedAt || 0) > (data.savedAt || 0)) return send(res, 409, 'A newer save is already here');
+        // (a save stamped in the future came from a phone with its clock wound forward, so it doesn't count as newer)
+        const oldAt = (old.savedAt || 0) > Date.now() + 5 * 60 * 1000 ? 0 : (old.savedAt || 0);
+        if (oldAt > (data.savedAt || 0)) return send(res, 409, 'A newer save is already here');
         fs.copyFileSync(file, file + '.bak'); // the previous save, just in case
       } catch {}
       writeAtomic(file, text);
-      send(res, 204, '');
+      send(res, 204, '', { 'X-Server-Time': String(Date.now()) });
     });
   }
 
