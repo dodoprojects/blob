@@ -108,7 +108,7 @@ button{font:inherit;color:inherit}
 .giftbox{width:72px;height:72px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#5B3FD6 0%,transparent 70%);animation:tHop 1.2s ease-in-out infinite}
 .streak{display:flex;gap:5px}.streak i{width:14px;height:14px;background:var(--deep);border:2px solid var(--line)}.streak i.on{background:#C9A7FF}.streak i.big{width:18px;height:18px;margin-top:-2px}.streak i.big.on{background:var(--gold)}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.th{display:flex;align-items:center;gap:3px;padding:6px 4px;background:var(--deep);border:2px solid var(--line);cursor:pointer;font-family:var(--px);font-size:7px}
+.th{display:flex;align-items:center;gap:3px;min-height:40px;padding:6px 4px;background:var(--deep);border:2px solid var(--line);cursor:pointer;font-family:var(--px);font-size:8px}
 .th i{width:10px;height:14px;flex:none}.th span{margin-left:3px}
 .th.on{border-color:var(--gold);color:var(--gold)}
 .xbtn{min-height:38px!important;width:40px;padding:0!important;font-size:12px!important}
@@ -128,9 +128,9 @@ main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .off{position:relative;width:46px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line)}
 .off.new{box-shadow:inset 0 0 0 2px var(--gold)}
 .off .num{font-size:8px}
-.off .nw{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:6px;background:var(--gold);color:#2E2000;padding:2px 3px;z-index:1}
+.off .nw{position:absolute;top:-5px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:7px;background:var(--gold);color:#2E2000;padding:2px 3px;z-index:1}
 .off.mys .q{height:30px;display:flex;align-items:center;font-family:var(--px);font-size:18px;color:var(--mut)}
-.newtag{font-family:var(--px);font-size:7px;background:var(--gold);color:#2E2000;padding:2px 4px}
+.newtag{font-family:var(--px);font-size:8px;background:var(--gold);color:#2E2000;padding:2px 4px}
 .hov{flex-shrink:0;position:relative;padding:0;overflow:hidden;cursor:pointer;color:inherit;font:inherit;text-align:left;width:100%}
 .hov .scn{height:86px;background-size:300px auto;background-position:center 42%;background-repeat:no-repeat;image-rendering:pixelated;display:flex;align-items:flex-end;padding:0 6px 4px;gap:0}
 .hov .scn img,.hov .scn canvas{margin-right:-12px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
@@ -144,7 +144,7 @@ main>.cap::after{content:'';flex:1;height:2px;background:var(--line);opacity:.6}
 .inst .tx{flex:1;font-size:15px;line-height:1.2}
 .inst .tx b{font-family:var(--px);font-size:9px;display:block;margin-bottom:4px;font-weight:400;color:var(--gold)}
 .inst .bt{display:flex;flex-direction:column;gap:4px}
-.inst .btn{min-height:32px;font-size:7px;padding:2px 8px}
+.inst .btn{min-height:40px;font-size:8px;padding:2px 10px}
 
 #habPrev.alert,#habNext.alert{position:relative}
 #habPrev.alert::after,#habNext.alert::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;background:var(--red);border:2px solid var(--deep);animation:blinkT 1s steps(2) infinite}
@@ -273,11 +273,11 @@ html.big .cap{font-size:9px}
 .mmid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .modds{display:flex;flex-direction:column;gap:5px;font-size:15px}
 .mtools{display:flex;align-items:center;gap:6px}
-.mtools .btn{min-height:32px;font-size:8px;padding:2px 8px}
+.mtools .btn{min-height:40px;font-size:8px;padding:2px 10px}
 .mgrid{flex:1 1 0;min-height:150px;overflow-y:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-content:start;scrollbar-width:none;padding-bottom:4px}
 .mgrid::-webkit-scrollbar{display:none}
 .mgrid .pick{position:relative;padding:2px 2px 5px}
-.mgrid .pick .nm{font-size:7px}
+.mgrid .pick .nm{font-size:8px}
 .pick .pn{position:absolute;top:-2px;left:2px;font-family:var(--px);font-size:8px;color:var(--deep);background:var(--gold);padding:2px 4px;z-index:1}
 
 .pick .nm{font-family:var(--px);font-size:8px}
@@ -288,8 +288,8 @@ html.big .cap{font-size:9px}
 .dex .cell.y{background:#2A2659;box-shadow:inset 0 0 0 2px #4A4590}
 .dex .cell img{width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 .dex .cell.n img{filter:brightness(0) invert(.18) sepia(1) hue-rotate(205deg) saturate(2.5);opacity:.8}
-.dex .lab{font-family:var(--px);font-size:7px;color:var(--mut);text-align:center;line-height:1.5}
-.dex .rl{display:flex;align-items:center;gap:4px;font-family:var(--px);font-size:7px;color:var(--mut)}
+.dex .lab{font-family:var(--px);font-size:8px;color:var(--mut);text-align:center;line-height:1.5}
+.dex .rl{display:flex;align-items:center;gap:4px;font-family:var(--px);font-size:8px;color:var(--mut)}
 .chip{width:8px;height:8px;flex-shrink:0;box-shadow:0 0 0 2px var(--deep)}
 /* sheet */
 .scrim{position:absolute;inset:0;background:rgba(6,5,18,.62);display:flex;align-items:flex-end;z-index:20;animation:fade .15s}
@@ -617,6 +617,7 @@ const coinSm=()=>iconImg('coin',1.6,'display:inline-block;vertical-align:-3px');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fmtTime(ms){ ms=Math.max(0,ms); const s=Math.ceil(ms/1000); if(s<60) return s+'s'; const m=Math.floor(s/60); if(m<60) return m+'m '+String(s%60).padStart(2,'0')+'s'; const h=Math.floor(m/60); return h+'h '+(m%60)+'m'; }
 const fmt=n=>Math.floor(n).toLocaleString('en-GB');
+const fmtS=n=>{ n=Math.floor(n); const a=Math.abs(n); return a<100000?fmt(n):a<999950?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M'; };
 function rarity(c,p){ const t=tier(c,p); return `<span class="rar" style="background:${TIER_COL[t]}">${TIER_NAME[t].toUpperCase()}</span>`; }
 function spr(c,p,adult){ return BLOBS[(adult?p:'Baby')+'|'+c]; }
 function blobImg(c,p,adult,size){ return `<img alt="" src="${spr(c,p,adult)}" width="${size}" height="${size}" style="display:block;object-fit:contain;object-position:50% 100%">`; }
@@ -693,7 +694,8 @@ const LOVE_COOLDOWN=TIMING.love;
 function curHab(){ return S.habitats.find(h=>h.id===S.cur)||S.habitats[0]; }
 function TH(){ return curHab().theme; }
 function HB(h=curHab()){ return S.blobs.filter(b=>b.hab===h.id); }
-function capacity(h=curHab()){ return THEMES[h.theme].cap; }
+const EXT_PRICES=[3000,9000,25000], EXT_STEP=2;
+function capacity(h=curHab()){ return THEMES[h.theme].cap+EXT_STEP*(h.ext||0); }
 function habName(h){ return THEMES[h.theme].name; }
 function habIndex(h){ return S.habitats.indexOf(h)+1; }
 function habOf(b){ return S.habitats.find(x=>x.id===b.hab); }
@@ -1307,13 +1309,13 @@ function switchHab(d){ if(S.habitats.length<2) return; const i=S.habitats.indexO
 function goHab(id){ S.cur=id; resetActors(); selectedId=null; closeDock(); save(); setupStage(); sfx('ui'); if(tab!=='habitat') setTab('habitat'); else render(); }
 let lastCoins=null;
 let shownCoins=null, countRaf=0;
-function countUp(el,from,to,col){ if(from==null||!isFinite(from)){ el.textContent=fmt(to); return; } const diff=to-from;
+function countUp(el,from,to,col){ if(from==null||!isFinite(from)){ el.textContent=fmtS(to); return; } const diff=to-from;
   if(diff){ const r=el.getBoundingClientRect(), ar=document.getElementById('app').getBoundingClientRect(); const f=document.createElement('div'); f.className='floatnum'; f.style.color=diff>0?col:'var(--red)'; f.textContent=(diff>0?'+':'')+fmt(diff); f.style.left=(r.left-ar.left)+'px'; f.style.top=(r.bottom-ar.top+2)+'px'; document.getElementById('app').appendChild(f); setTimeout(()=>f.remove(),950); }
   cancelAnimationFrame(countRaf); const t0=performance.now(), D=Math.min(600,120+Math.abs(diff)*4);
-  const step=now=>{ const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3); el.textContent=fmt(Math.round(from+diff*e)); if(k<1) countRaf=requestAnimationFrame(step); }; countRaf=requestAnimationFrame(step); }
+  const step=now=>{ const k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3); el.textContent=fmtS(Math.round(from+diff*e)); if(k<1) countRaf=requestAnimationFrame(step); }; countRaf=requestAnimationFrame(step); }
 function header(){
   const de=document.getElementById('dust'); if(de) de.textContent=fmt(dustOf());
-  const c=document.getElementById('coins'); const cv=fmt(S.coins);
+  const c=document.getElementById('coins'); const cv=fmtS(S.coins);
   if(lastCoins!==null&&cv!==lastCoins){ c.parentElement.classList.remove('bump'); void c.parentElement.offsetWidth; c.parentElement.classList.add('bump'); countUp(c,shownCoins,S.coins,'var(--gold)'); }
   else c.textContent=cv; lastCoins=cv; shownCoins=S.coins;
   const iv=(id,n,low)=>{ const el=document.getElementById(id); if(el){ el.textContent=n; el.parentElement.classList.toggle('low',n<=low); } };
@@ -1434,11 +1436,11 @@ function openBlob(id){
   const d=sheet(`<div class="row"><div><h1>${esc(b.name.toUpperCase())}</h1><div class="muted">${b.adult?`${kindName(b.colour,b.pattern)}`:`Baby ${b.colour} · pattern unknown`}</div></div>
      ${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</div>
     <canvas id="mini" class="fr inset" style="width:100%;aspect-ratio:180/76;display:block;padding:0" aria-hidden="true"></canvas>
-    <div class="fr inset row" style="padding:6px 8px;justify-content:flex-start;gap:10px"><span class="rar" style="background:#BDF4FF">${traitOf(b).toUpperCase()}</span><span class="small">${TRAITS[traitOf(b)].blurb}</span></div>
-    <div class="fr inset" style="padding:6px 8px;display:flex;flex-direction:column;gap:4px">${statBars(statsOf(b))}${b.wins?`<div class="small" style="color:var(--gold);text-align:center">${b.wins} race win${b.wins>1?'s':''}</div>`:''}${b.adult?'':'<div class="small muted" style="text-align:center">Babies can race once they grow up.</div>'}</div>
     <div id="sheetLive" style="display:flex;flex-direction:column;gap:8px"></div>
     ${b.adult?'':`<button class="btn dustbtn wide" id="bGrow">GROW UP NOW · ${dustSm(10)} ${dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN)}</button>`}
     <div class="grid3"><button class="btn" id="bFeed">FEED</button><button class="btn" id="bWash">WASH</button><button class="btn" id="bPet">PET</button></div>
+    <div class="fr inset row" style="padding:6px 8px;justify-content:flex-start;gap:10px"><span class="rar" style="background:#BDF4FF">${traitOf(b).toUpperCase()}</span><span class="small grow">${TRAITS[traitOf(b)].blurb}</span><button class="btn dustbtn" id="bTrait" style="min-height:40px;font-size:8px;padding:2px 8px" title="Change personality">CHANGE ${dustSm(10)} 10</button></div>
+    <div class="fr inset" style="padding:6px 8px;display:flex;flex-direction:column;gap:4px">${statBars(statsOf(b))}${b.wins?`<div class="small" style="color:var(--gold);text-align:center">${b.wins} race win${b.wins>1?'s':''}</div>`:''}${b.adult?trainHtml(b):'<div class="small muted" style="text-align:center">Babies can race once they grow up.</div>'}</div>
     <div class="grid3"><button class="btn" id="bMerge" ${b.adult?'':'disabled'}>MERGE</button><button class="btn" id="bMove" ${S.habitats.length>1?'':'disabled'}>MOVE</button>${isSpecial(b.pattern)?'<button class="btn" disabled title="One of a kind blobs are yours forever">KEEPER</button>':'<button class="btn g" id="bSell">SELL</button>'}</div>
     <button class="btn" id="bRename" style="min-height:40px">RENAME</button>`);
   openBlobId=id; miniStage(d.querySelector('#mini'),b); fillBlobLive();
@@ -1449,8 +1451,19 @@ function openBlob(id){
   if(d.querySelector('#bSell')) d.querySelector('#bSell').onclick=()=>confirmSell(id);
   if(d.querySelector('#bGrow')) d.querySelector('#bGrow').onclick=()=>{ if(!buyGuard()) return; const n=dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN); if(b.adult||!spendDust(n)) return; b.grown=growTarget(b); closeSheet(); stat('growNow'); tick(); };
   d.querySelector('#bRename').onclick=()=>rename(id);
+  d.querySelectorAll('[data-train]').forEach(el=>el.onclick=()=>trainBlob(b,el.dataset.train));
+  if(d.querySelector('#bRest')) d.querySelector('#bRest').onclick=()=>{ if(!buyGuard()||!spendDust(1)) return; b.trainAt=0; save(); openBlob(id); };
+  d.querySelector('#bTrait').onclick=()=>{ if(!buyGuard()) return; if(!spendDust(10)) return; const old=traitOf(b), opts=TRAIT_LIST.filter(k=>k!==old); b.trait=opts[Math.floor(Math.random()*opts.length)]; stat('traitSwaps'); save(); sfx('star'); openBlob(id); toast(`${b.name} is now ${b.trait}!`,{c:b.colour,p:b.pattern}); };
   d.querySelector('#bMove').onclick=()=>moveBlob(id);
 }
+const TRAIN_REST=20*MIN, TRAIN_GAIN=3;
+const trainPrice=s=>Math.round((40+s*s*.6)/10)*10;
+function trainHtml(b){ const st=statsOf(b), now=Date.now(), rest=(b.trainAt||0)+TRAIN_REST-now;
+  if(rest>0) return `<div class="row" style="gap:8px;margin-top:4px"><span class="small muted grow">Resting after training · ${fmtTime(rest)}</span><button class="btn dustbtn" id="bRest" style="min-height:40px;font-size:8px;padding:2px 8px">TRAIN NOW ${dustSm(10)} 1</button></div>`;
+  return `<div class="cap" style="margin-top:4px">TRAIN · +${TRAIN_GAIN} TO ONE STAT</div><div class="grid3">${STATS.map(([k,n,c])=>st[k]>=99?`<button class="btn" disabled style="min-height:44px;font-size:8px">${n} MAX</button>`:`<button class="btn" data-train="${k}" style="min-height:44px;font-size:8px;padding:2px;display:flex;flex-direction:column;gap:3px" ${S.coins<trainPrice(st[k])?'disabled':''}><span style="color:${c}">+${TRAIN_GAIN} ${k.toUpperCase()}</span><span style="display:flex;align-items:center;gap:3px">${coinSm()}${fmtS(trainPrice(st[k]))}</span></button>`).join('')}</div>`; }
+function trainBlob(b,k){ if(!buyGuard()||!b.adult) return; const st=statsOf(b); if(st[k]>=99||Date.now()-(b.trainAt||0)<TRAIN_REST) return; const pr=trainPrice(st[k]); if(S.coins<pr) return;
+  S.coins-=pr; st[k]=clampSt(st[k]+TRAIN_GAIN); b.trainAt=Date.now(); setLvl(b,'fedAt',Math.max(0,foodLvl(b)-15)); stat('trained'); save(); sfx('levelup'); openBlob(b.id);
+  toast(`${b.name} trained hard! ${STATS.find(s=>s[0]===k)[1]} is now ${st[k]}.`,{c:b.colour,p:b.pattern}); }
 function fillBlobLive(){
   const b=S.blobs.find(x=>x.id===openBlobId); const el=document.getElementById('sheetLive'); if(!b||!el) return;
   const w=isWanted(b);
@@ -1492,7 +1505,7 @@ function confirmSell(id){
     const wanted=isWanted(b);
     if(b.hab===S.cur){ const a=actorFor(b); for(let i=0;i<7;i++) fx.push({k:'coin',x:a.x-5+(Math.random()-.5)*12,y:a.y-12,vx:(Math.random()-.5)*30,vy:-30-Math.random()*20,g:40,life:900}); }
     freeFromToy(b); S.coins+=v; S.sold++; S.blobs=S.blobs.filter(x=>x.id!==id); delete actors[id]; mergePick=mergePick.filter(x=>x!==id); if(wanted) S.wanted.until=0;
-    save(); closeSheet(); closeDock(); sfx('coin'); toast(`Sold ${b.name} for ${fmt(v)} coins${wanted?' to the collector!':''}`,'coin'); ensureMarket(); updateLive();
+    save(); closeSheet(); closeDock(); sfx('coin'); toast(`Sold ${b.name} for ${fmt(v)} coins${wanted?' to the collector!':''}`,'coin'); if(S.sold===1) toast('Tip: rare colours and patterns sell for far more. Merge blobs to find them!','spark'); ensureMarket(); updateLive();
   };
 }
 function rename(id){
@@ -1526,8 +1539,8 @@ function renderMerge(){
     const ready=now>=x.readyAt, pct=Math.min(100,(1-(x.readyAt-now)/incDur(x))*100);
     return `<div class="fr ${ready?'goldf':''} minc" data-inc="${i}" ${ready?'data-ready="1"':''}>
       <div style="position:relative"><img src="${ITEMS.incubator.src}" width="30" height="30" alt="Incubator">${x.natural?`<span style="position:absolute;right:-6px;top:-4px">${iconImg('heart',1.4)}</span>`:''}</div>
-      ${ready?`<button class="btn g" data-collect="${i}" style="min-height:30px;font-size:8px;padding:2px 4px;width:100%" ${HB().length>=capacity()?'disabled':''}>${HB().length>=capacity()?'FULL':'COLLECT'}</button>`
-        :`<div class="bar pink" style="width:100%"><div style="width:${pct}%"></div></div><span class="num tm" style="font-size:8px">${fmtTime(x.readyAt-now)}</span><button class="btn dustbtn" data-hatch="${i}" style="min-height:26px;font-size:7px;padding:2px 4px;width:100%">HATCH ${dustSm(10)} ${dustFor(x.readyAt-now,10*MIN)}</button>`}</div>`; }).join('');
+      ${ready?`<button class="btn g" data-collect="${i}" style="min-height:40px;font-size:8px;padding:2px 4px;width:100%" ${HB().length>=capacity()?'disabled':''}>${HB().length>=capacity()?'FULL':'COLLECT'}</button>`
+        :`<div class="bar pink" style="width:100%"><div style="width:${pct}%"></div></div><span class="num tm" style="font-size:8px">${fmtTime(x.readyAt-now)}</span><button class="btn dustbtn" data-hatch="${i}" style="min-height:40px;font-size:8px;padding:2px 4px;width:100%">HATCH ${dustSm(10)} ${dustFor(x.readyAt-now,10*MIN)}</button>`}</div>`; }).join('');
   const free=S.incubators.findIndex(x=>!x);
   const adults=S.blobs.filter(b=>b.adult); mergePick=mergePick.filter(id=>adults.some(b=>b.id===id));
   const [A,B]=mergePick.map(id=>S.blobs.find(b=>b.id===id));
@@ -1608,8 +1621,12 @@ function renderMarket(){
   <div class="card fr"><img src="${ITEMS.incubator.src}" width="46" height="46" alt="">
     <div class="grow"><div class="t">Extra incubator</div><div class="small muted">${S.incubators.length}/${MAX_INC} owned · merge more blobs at once</div></div>
     ${S.incubators.length<MAX_INC?`<button class="btn g" id="buyInc" ${S.coins<incPrice?'disabled':''}>${coinSm()} ${fmt(incPrice)}</button>`:'<span class="rar" style="background:var(--mint)">MAXED</span>'}</div>
+  <div class="card fr"><span style="flex:none;width:46px;display:flex;justify-content:center">${mono(NAV.habitat,3)}</span>
+    <div class="grow"><div class="t">Bigger home</div><div class="small muted">Home ${habIndex(h)} · room for ${capacity(h)} · +${EXT_STEP} places</div></div>
+    ${(h.ext||0)<EXT_PRICES.length?`<button class="btn g" id="buyExt" ${S.coins<EXT_PRICES[h.ext||0]?'disabled':''}>${coinSm()} ${fmtS(EXT_PRICES[h.ext||0])}</button>`:'<span class="rar" style="background:var(--mint)">MAXED</span>'}</div>
   <button class="btn wide" id="goHomes">HOMES &amp; THEMES</button>`;
   view.innerHTML=html;
+  const be=document.getElementById('buyExt'); if(be) be.onclick=()=>{ if(!buyGuard()) return; const lv=h.ext||0, pr=EXT_PRICES[lv]; if(pr==null||S.coins<pr) return; S.coins-=pr; h.ext=lv+1; stat('homeExt'); save(); sfx('levelup'); toast(`Home ${habIndex(h)} now has room for ${capacity(h)} blobs!`,'spark'); renderMarket(); };
   view.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const it=S.market.items[+el.dataset.buy]; if(it.sold||S.coins<it.price||HB().length>=capacity()) return;
     if(HB().length+pendingFor(S.cur,'blob')>=capacity()) return;
     S.coins-=it.price; it.sold=true; stat('blobsBought'); const dur=order('blob',{colour:it.colour,pattern:it.pattern,st:it.st,trait:it.trait},it.price); sfx(it.pattern==='Cosmic'?'star':'buy');
@@ -1635,7 +1652,7 @@ function renderDex(){
   const sf=SPECIAL_LIST.filter(specialFound).length;
   html+=`</div></div><div class="cap" style="margin-top:4px">ONE OF A KIND · ${sf}/${SPECIAL_LIST.length}</div>
   <div class="fr" style="padding:6px"><div class="dex" style="grid-template-columns:repeat(${SPECIAL_LIST.length},minmax(0,1fr))">${SPECIAL_LIST.map(sp=>{ const f=specialFound(sp);
-    return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div class="cell ${f?'y':'n'}" style="position:relative;width:100%">${f?`<img src="${BLOBS[sp+'|Aqua']}" alt="${sp} blob">`:`<img src="${BLOBS['Plain|Aqua']}" alt="Mystery blob"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:12px;color:#BDF4FF">?</span>`}</div><span class="lab" style="font-size:7px">${f?sp.toUpperCase():'???'}</span></div>`; }).join('')}</div></div>
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div class="cell ${f?'y':'n'}" style="position:relative;width:100%">${f?`<img src="${BLOBS[sp+'|Aqua']}" alt="${sp} blob">`:`<img src="${BLOBS['Plain|Aqua']}" alt="Mystery blob"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:12px;color:#BDF4FF">?</span>`}</div><span class="lab" style="font-size:8px">${f?sp.toUpperCase():'???'}</span></div>`; }).join('')}</div></div>
   <div class="small muted">One-of-a-kind blobs have a tiny chance of hatching from any merge. Nobody knows what they look like until they're found!</div>
   <div class="small muted">Columns go from least to most valuable pattern, and rows from common to rare colours. Mix colours in the Merge Lab to find new ones.</div>`;
   view.innerHTML=html; header();
@@ -1653,9 +1670,9 @@ function openHomes(){
         ${here?'<span class="rar" style="background:var(--mint)">HERE</span>':'<span class="btn" style="min-height:34px;font-size:8px">GO</span>'}</div></button>`; }).join('')}
     ${S.habitats.length<MAX_HABS?`<button class="btn g wide" id="build" ${S.coins<nextPrice?'disabled':''}>BUILD HOME ${S.habitats.length+1} · ${coinSm()} ${fmt(nextPrice)}</button>`:''}
     <div class="cap" style="margin-top:4px">THEME FOR HOME ${habIndex(h)}</div>
-    ${THEME_ORDER.map(k=>{ const T=THEMES[k], own=S.owned.includes(k), cur=h.theme===k, tooSmall=HB().length>T.cap;
+    ${THEME_ORDER.map(k=>{ const T=THEMES[k], own=S.owned.includes(k), cur=h.theme===k, tooSmall=HB().length>T.cap+EXT_STEP*(h.ext||0);
       return `<div class="fr ${cur?'self':''}" style="padding:0"><div style="height:84px;background:url(${SCENES[k].preview}) center 38%/360px auto no-repeat;image-rendering:pixelated"></div>
-       <div class="row" style="padding:8px 8px 6px"><div><div style="font-weight:600">${T.name}</div><div class="small muted">Room for ${T.cap} blobs${tooSmall&&!cur?' · too small':''}</div></div>
+       <div class="row" style="padding:8px 8px 6px"><div><div style="font-weight:600">${T.name}</div><div class="small muted">Room for ${T.cap+EXT_STEP*(h.ext||0)} blobs${tooSmall&&!cur?' · too small':''}</div></div>
        ${cur?'<span class="rar" style="background:var(--mint)">IN USE</span>':own?`<button class="btn" data-use="${k}" ${tooSmall?'disabled':''}>USE</button>`:`<button class="btn g" data-buyt="${k}" ${S.coins<T.price||tooSmall?'disabled':''}>${coinSm()} ${fmt(T.price)}</button>`}</div></div>`; }).join('')}`);
   d.querySelector('#x').onclick=closeSheet;
   d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeSheet(); if(b.dataset.go!==S.cur) goHab(b.dataset.go); });
@@ -1724,7 +1741,12 @@ let badgeQ=[], badgeT=0;
 function checkBadges(){ let got=false;
   for(const b of BADGES){ if(S.badges[b.id]) continue; if(b.val()>=b.goal){ S.badges[b.id]=Date.now(); S.coins+=b.reward; b.dust=b.tier==='Rare'?3:b.tier==='Gold'?2:1; S.dust=dustOf()+b.dust; badgeQ.push(b); got=true; } }
   if(got){ save(); header(); if(tab==='badges') renderBadges(); }
-  while(badgeQ.length){ const b=badgeQ.shift(); sfx('levelup'); toast(`Badge earned: ${b.name}! +${fmt(b.reward)} coins and ${b.dust||1} Stardust`,'spark'); } }
+}
+// badges wait until no other message is up, and arrive together, so goal hints are never covered
+function flushBadges(){ if(!badgeQ.length||document.querySelector('.toast')||toastQ.length||Date.now()-toastAt<2500) return;
+  const list=badgeQ.splice(0), coins=list.reduce((n,b)=>n+b.reward,0), dust=list.reduce((n,b)=>n+(b.dust||1),0); sfx('levelup');
+  if(list.length===1) toast(`Badge: ${list[0].name}! +${fmt(coins)} coins, +${dust} Stardust`,'spark');
+  else toast(`${list.length} new badges! +${fmt(coins)} coins, +${dust} Stardust`,'spark'); }
 function badgeIcon(b,size){
   const ic=b.icon; let inner;
   if(Array.isArray(ic)) inner=blobImg(ic[0],ic[1],true,size*.8);
@@ -2130,7 +2152,7 @@ function runRace(b,L){
   let raceRaf=requestAnimationFrame(loop);
   function close(){ cancelAnimationFrame(raceRaf); window.removeEventListener('resize',onRs); ov.remove(); }
   function finish(){
-    const place=order.indexOf(me); const prize=L.prizes[place]||0;
+    const place=order.indexOf(me); const firstRace=!R.runs; const prize=(L.prizes[place]||0)||(firstRace?Math.max(10,L.prizes[2]||10):0);
     b.raceAt=Date.now(); setLvl(b,'fedAt',Math.max(0,foodLvl(b)-20)); setLvl(b,'funAt',Math.min(100,funLvl(b)+25));
     R.runs=(R.runs||0)+1; if(place===0){ R.wins[L.id]=(R.wins[L.id]||0)+1; b.wins=(b.wins||0)+1; stat('raceWins'); const dd={nebula:1,galaxy:3}[L.id]; if(dd) S.dust=dustOf()+dd; }
     S.coins+=prize; stat('races'); save(); updateLive();
@@ -2138,7 +2160,7 @@ function runRace(b,L){
     out.innerHTML=`<div class="fr ${place===0?'goldf':'alt'}" style="padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;width:min(340px,100%)">
       ${blobImg(b.colour,b.pattern,true,64)}
       <div style="font-family:var(--px);font-size:16px;color:${place===0?'var(--gold)':'var(--txt)'}">${ord[place].toUpperCase()} PLACE!</div>
-      <div>${place===0?`${esc(b.name)} wins the ${L.name}!`:place<3?`${esc(b.name)} made the podium.`:`${esc(b.name)} gave it their all.`}</div>
+      <div>${place===0?`${esc(b.name)} wins the ${L.name}!`:place<3?`${esc(b.name)} made the podium.`:firstRace?`Not bad for a first race! Here's a little something.`:`${esc(b.name)} gave it their all.`}</div>
       ${prize?`<div class="gold" style="font-size:20px">+ ${coinSm()} ${fmt(prize)}</div>`:'<div class="muted small">No prize this time. Try breeding a faster blob.</div>'}
       <div class="small muted">${order.map((r,i)=>`${ord[i]} ${esc(r.name)}${r.me?' (you)':''}`).join(' · ')}</div>
       <div class="grid2" style="width:100%"><button class="btn" id="rAgain">RACE AGAIN</button><button class="btn p" id="rDone">DONE</button></div></div>`;
@@ -2194,11 +2216,21 @@ function openGoals(){ sfx('ui'); const D=dailyGoals();
     ${GOALS[S.goal].n?'<button class="btn p wide" id="goShow">SHOW ME</button>':''}`:''}`);
   d.querySelector('#x').onclick=closeSheet; const gs=d.querySelector('#goShow'); if(gs) gs.onclick=()=>{ closeSheet(); goalNudge(); }; }
 function starterNeeds(){ for(const b of S.blobs) if(b.needsStart){ delete b.needsStart; setLvl(b,'fedAt',45); setLvl(b,'cleanAt',50); setLvl(b,'funAt',65); } }
+function starterDoneSheet(){ if(document.querySelector('.scrim')) return setTimeout(starterDoneSheet,3000);
+  const d=sheet(`<div class="row"><h1>You're a blob keeper!</h1><button class="btn xbtn" id="x" aria-label="Close">X</button></div>
+    <div class="small">That's every starter goal done. From here the game is yours:</div>
+    <div class="fr inset small" style="padding:8px 10px;display:flex;flex-direction:column;gap:6px">
+      <div>Daily goals: three new tasks every day for coins and Stardust.</div>
+      <div>Blobdex: ${COLOURS.length*PATTERNS.length} kinds to find. Merge different colours and patterns to discover them.</div>
+      <div>Races: win leagues to unlock harder ones with bigger prizes.</div></div>
+    <div class="grid2"><button class="btn" id="sdGoals">DAILY GOALS</button><button class="btn p" id="sdDex">BLOBDEX</button></div>`);
+  d.querySelector('#x').onclick=closeSheet; d.querySelector('#sdGoals').onclick=()=>{ closeSheet(); openGoals(); }; d.querySelector('#sdDex').onclick=()=>{ closeSheet(); setTab('dex'); }; }
 function goalTick(){ starterNeeds();
   if(typeof S.goal!=='number') S.goal=S.started&&(S.sold||S.merges)?GOALS.length:0;
   let got=0, n=0; while(S.goal<GOALS.length&&GOALS[S.goal].ok()){ got+=GOALS[S.goal].r; S.goal++; n++; }
   if(n){ S.coins+=got; S.dust=dustOf()+2*n; save(); sfx('levelup'); const el=document.getElementById('goal'); el.classList.remove('done'); void el.offsetWidth; el.classList.add('done');
-    toast(S.goal>=GOALS.length?`All goals done! +${got} coins and ${2*n} Stardust. You're a real blob keeper now.`:`Goal complete! +${got} coins and ${2*n} Stardust`,'coin'); }
+    toast(S.goal>=GOALS.length?`All goals done! +${got} coins and ${2*n} Stardust`:`Goal complete! +${got} coins and ${2*n} Stardust`,'coin');
+    if(S.goal>=GOALS.length&&!S.starterDone){ S.starterDone=true; save(); setTimeout(starterDoneSheet,2600); } }
   dailyTick();
   const el=document.getElementById('goal'); if(!el) return;
   if(!titleGone){ el.hidden=true; return; }
@@ -2246,7 +2278,7 @@ ensureMarket(); tick(); setupStage(); render(); save();
 (function fixWhenReady(n){ const all=Object.values(SCENES).flatMap(s=>s.props.map(p=>getImg(p.src))); if(all.every(i=>i.complete&&i.width)||n>40){ for(const hh of S.habitats) fixToys(hh); resetActors(); save(); } else setTimeout(()=>fixWhenReady(n+1),100); })(0);
 const firstRun=!!S.hintFeed; if(S.hintFeed){ S.hintFeed=false; S.hintNeeds=true; save(); }
 if(!S.hintNeeds){ S.hintNeeds=true; save(); setTimeout(()=>toast('New: blobs now need washing and attention too. Tap them for cuddles!','soap'),900); }
-setInterval(tick,1000);
+setInterval(tick,1000); setInterval(flushBadges,700);
 setInterval(save,10000);
 window.addEventListener('resize',()=>{ setupStage(); for(const hh of S.habitats) fixToys(hh); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') save(true); else tick(); });
