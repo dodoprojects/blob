@@ -966,8 +966,7 @@ function drawBlob(b,a,now){
   if(a.pop>0){ const k=1-a.pop/400; const s=k<.5?.6+k*1.1:1.15-(k-.5)*.3; sx*=s; sy*=s; }
   const iw=im.width, ih=im.height, w=snap(iw*sx), h=snap(ih*sy);
   const ft=b.adult?foot+(ih-32):foot; const dx=snap(a.x+a.ox-w/2), dy=snap(a.y-lift-ft*h/ih-a.hop);
-  if(a.flip){ ctx.save(); ctx.translate(dx+w,dy); ctx.scale(-1,1); ctx.drawImage(im,0,0,w,h); ctx.restore(); }
-  else ctx.drawImage(im,dx,dy,w,h);
+  drawLow(im,dx,dy,w,h,a.flip);
   if(HATS_ON&&b.hat&&b.adult&&HATART.hats[b.hat]){ const H=HATART.hats[b.hat], hi=getImg(H.src); if(hi.width){ const top=headTop(im)*h/ih, sink={bow:4,crown:3,tophat:3,beanie:5,party:2,wizard:4}[b.hat]||3;
     const hx=snap(a.x+a.ox-H.w/2+(a.flip?-1:1)), hy=snap(dy+top-H.h+sink);
     if(a.flip){ ctx.save(); ctx.translate(hx+H.w,hy); ctx.scale(-1,1); ctx.drawImage(hi,0,0); ctx.restore(); } else ctx.drawImage(hi,hx,hy); } }
@@ -979,17 +978,46 @@ function drawBlob(b,a,now){
       ctx.fillStyle='rgba(255,255,255,.9)'; px(sx_,sy_); if(big){ ctx.fillStyle='rgba(255,255,255,.55)'; px(sx_-1,sy_); px(sx_+1,sy_); px(sx_,sy_-1); px(sx_,sy_+1); } } }
 }
 function shadowAt(x,y,w,a=.28){ ctx.fillStyle=`rgba(8,6,24,${a})`; w=Math.max(4,Math.round(w)); ctx.fillRect(Math.round(x-w/2)+2,Math.round(y)-1,w-4,2); ctx.fillRect(Math.round(x-w/2)+1,Math.round(y),w-2,1); }
-const SHC={};
+let SHC=new Map();
+/* ---- redraw sprites at the scenery's own pixel size, with a crisp 1px outline, so everything reads as one piece of art ---- */
+const LOWC=new Map(), OUTLINE=[22,16,44];
+function lowRes(im){ if(!im||!im.width) return null; let c=LOWC.get(im); if(c) return c; if(im.complete===false) return null;
+  const w=im.width,h=im.height, W2=Math.ceil(w/2), H2=Math.ceil(h/2);
+  const s=document.createElement('canvas'); s.width=w; s.height=h; const sg=s.getContext('2d'); sg.drawImage(im,0,0); const d=sg.getImageData(0,0,w,h).data;
+  const lum=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11;
+  const o=document.createElement('canvas'); o.width=W2; o.height=H2; const og=o.getContext('2d'); const od=og.createImageData(W2,H2); const D=od.data, solid=new Uint8Array(W2*H2);
+  for(let by=0;by<H2;by++) for(let bx=0;bx<W2;bx++){ const px=[]; for(let yy=0;yy<2;yy++) for(let xx=0;xx<2;xx++){ const x=bx*2+xx,y=by*2+yy; if(x<w&&y<h){ const i=(y*w+x)*4; if(d[i+3]>110) px.push(i); } }
+    if(px.length<2) continue; solid[by*W2+bx]=1;
+    // keep small dark details (eyes) if this block is inside the body; otherwise the most common colour wins
+    let pick=null; const dark=px.filter(i=>lum(i)<55); if(dark.length&&px.length===4) pick=dark[0];
+    if(pick==null){ const cnt=new Map(); for(const i of px){ const k=(d[i]>>3)+'.'+(d[i+1]>>3)+'.'+(d[i+2]>>3); cnt.set(k,(cnt.get(k)||[]).concat(i)); } let best=null; for(const v of cnt.values()) if(!best||v.length>best.length||(v.length===best.length&&lum(v[0])>lum(best[0]))) best=v; pick=best[0]; }
+    const j=(by*W2+bx)*4; D[j]=d[pick]; D[j+1]=d[pick+1]; D[j+2]=d[pick+2]; D[j+3]=255; }
+  // make sure every eye survives: each dark spot inside the body keeps at least one dark pixel
+  { const seen=new Uint8Array(w*h), op=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>110, inner=(x,y)=>op(x-1,y)&&op(x+1,y)&&op(x,y-1)&&op(x,y+1);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i0=(y*w+x)*4; if(seen[y*w+x]||!op(x,y)||lum(i0)>=55||!inner(x,y)) continue;
+      const st=[[x,y]]; seen[y*w+x]=1; let sx=0,sy=0,n=0,dk=i0;
+      while(st.length){ const [cx,cy]=st.pop(); sx+=cx; sy+=cy; n++; for(const [nx,ny] of [[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){ if(nx<0||ny<0||nx>=w||ny>=h||seen[ny*w+nx]) continue; const ii=(ny*w+nx)*4; if(op(nx,ny)&&lum(ii)<55&&inner(nx,ny)){ seen[ny*w+nx]=1; st.push([nx,ny]); } } }
+      if(n>12) continue; // big dark areas are patterns, not eyes
+      const lx=Math.floor(sx/n/2), ly=Math.floor(sy/n/2), j=(ly*W2+lx)*4; if(solid[ly*W2+lx]){ D[j]=d[dk]; D[j+1]=d[dk+1]; D[j+2]=d[dk+2]; } } }
+  // a fresh outline on every edge pixel
+  for(let y=0;y<H2;y++) for(let x=0;x<W2;x++){ if(!solid[y*W2+x]) continue; const e=x===0||y===0||x===W2-1||y===H2-1||!solid[y*W2+x-1]||!solid[y*W2+x+1]||!solid[(y-1)*W2+x]||!solid[(y+1)*W2+x];
+    if(e){ const j=(y*W2+x)*4; D[j]=OUTLINE[0]; D[j+1]=OUTLINE[1]; D[j+2]=OUTLINE[2]; } }
+  og.putImageData(od,0,0); LOWC.set(im,o); if(LOWC.size>600) LOWC.delete(LOWC.keys().next().value); return o; }
+function devRect(dx,dy,w,h){ const m=ctx.getTransform(); return [Math.round((m.a*dx+m.e)/K)*K, Math.round((m.d*dy+m.f)/K)*K, Math.max(K,Math.round(m.a*w/K)*K), Math.max(K,Math.round(m.d*h/K)*K)]; }
+function drawLow(im,dx,dy,w,h,flip){ const L=lowRes(im); if(!L) return; const [X,Y,DW,DH]=devRect(dx,dy,w,h);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.imageSmoothingEnabled=false; if(flip){ ctx.translate(X+DW,Y); ctx.scale(-1,1); ctx.drawImage(L,0,0,DW,DH); } else ctx.drawImage(L,X,Y,DW,DH); ctx.restore(); }
 function castShadow(im,w,h,base){ // the sprite's own outline laid flat behind it, so the shadow follows its shape
-  const key=im.src+'|'+w+'|'+h+'|'+base; if(SHC[key]) return SHC[key]; if(!im.complete||!im.width) return null;
+  let per=SHC.get?null:null; if(!(SHC instanceof Map)) SHC=new Map(); per=SHC.get(im); if(!per){ per={}; SHC.set(im,per); } const key=w+'|'+h+'|'+base; if(key in per) return per[key]; if(im.complete===false||!im.width) return null;
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(im,0,0,w,h);
   const d=g.getImageData(0,0,w,h).data; let lo=-1; for(let y=h-1;y>=0&&lo<0;y--) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>100){ lo=y; break; }
-  if(base==null) base=lo; if(base<0) return SHC[key]=null;
+  if(base==null) base=lo; if(base<0) return per[key]=null;
   const SQ=.34, SK=.5, ow=w+Math.ceil(base*SK)+1, oh=Math.ceil(base*SQ)+2; const o=document.createElement('canvas'); o.width=ow; o.height=oh; const og=o.getContext('2d'); const od=og.createImageData(ow,oh);
   for(let y=0;y<=Math.min(base,h-1);y++){ const dd=base-y, sy=oh-1-Math.round(dd*SQ), sx=Math.round(dd*SK); for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>100){ const i=(sy*ow+x+sx)*4; od.data[i]=8; od.data[i+1]=6; od.data[i+2]=24; od.data[i+3]=y===base?120:80; } }
-  og.putImageData(od,0,0); return SHC[key]=o; }
-function drawCast(im,w,h,cx,gy,base,flip,alpha=1){ const s=castShadow(im,w,h,base); if(!s){ shadowAt(cx,gy,w*.6); return; }
-  ctx.save(); ctx.globalAlpha=alpha; if(flip){ ctx.translate(snap(cx+w/2),0); ctx.scale(-1,1); ctx.drawImage(s,0,snap(gy-s.height+1)); } else ctx.drawImage(s,snap(cx-w/2),snap(gy-s.height+1)); ctx.restore(); }
+  og.putImageData(od,0,0); return per[key]=o; }
+function drawCast(im,w,h,cx,gy,base,flip,alpha=1){ const L=lowRes(im); if(!L){ shadowAt(cx,gy,w*.6); return; } const f=L.width/w;
+  const s=castShadow(L,L.width,L.height,base==null?null:Math.round(base*f)); if(!s){ shadowAt(cx,gy,w*.6); return; }
+  const sw=s.width/f, sh=s.height/f; const [X,Y,DW,DH]=devRect(flip?cx+w/2-sw:cx-w/2,gy-sh+1/f,sw,sh);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=false; if(flip){ ctx.translate(X+DW,Y); ctx.scale(-1,1); ctx.drawImage(s,0,0,DW,DH); } else ctx.drawImage(s,X,Y,DW,DH); ctx.restore(); }
 function drawShadows(now){ // everything that stands on the ground casts its shadow first, so no shadow ever lands on top of a sprite
   for(const tz of curHab().toys){ const it=ITEMS.toys[tz.kind]; const [ax,ay]=toyAnchor(tz,now); ctx.save(); scaleAbout(ax,ay); shadowToy(tz,it,now); ctx.restore(); }
   for(const b of HB()){ const a=actorFor(b); if(a.lift) continue; ctx.save(); scaleAbout(a.x+a.ox,a.y); shadowBlob(b,a); ctx.restore(); }
@@ -1008,14 +1036,14 @@ function drawToy(tz,now){
   if(tz.kind==='ball'){ const p=ballPos(tz,rt,now); x=p.x; y=p.y-p.z; if(rt.fly) flip=Math.floor(now/120)%2===0; else if(rt.vx) flip=Math.floor((rt.roll||0)/3)%2===0; }
   if(tz.kind==='hover'){ const bx=rt.bx??tz.x, by=rt.by??tz.y, z=rt.z||0, ddx=snap(bx-w/2), ddy=snap(by-h-z);
     if(rt.on){ ctx.save(); ctx.globalCompositeOperation='lighter'; const fl=.22+.14*Math.sin(now/70); ctx.fillStyle=`rgba(90,230,255,${fl})`; for(let i=0;i<z+1;i++) px(bx-12+i,by-1-i*0+(-z+i),24-2*i,1); ctx.restore(); }
-    if(rt.flip){ ctx.save(); ctx.translate(ddx+w,ddy); ctx.scale(-1,1); ctx.drawImage(im,0,0,w,h); ctx.restore(); } else ctx.drawImage(im,ddx,ddy,w,h);
+    drawLow(im,ddx,ddy,w,h,rt.flip);
     return; }
   if(tz.kind==='trampoline'&&rt.squash&&now<rt.squash){ h=it.h-1; }
   if(tz.kind==='seesaw'&&rt.playing) flip=(rt.tilt||1)<0;
   if(rt.spinUntil&&now<rt.spinUntil) flip=Math.floor(now/90)%2===0;
   if(tz.kind==='hatbox'&&rt.rummage&&now<rt.rummage) y-=Math.floor(now/70)%2;
   const dx=snap(x-w/2), dy=snap(y-h);
-  if(flip){ ctx.save(); ctx.translate(dx+w,dy); ctx.scale(-1,1); ctx.drawImage(im,0,0,w,h); ctx.restore(); } else ctx.drawImage(im,dx,dy,w,h);
+  drawLow(im,dx,dy,w,h,flip);
 }
 function drawBubbles(){ for(const tz of curHab().toys){ const rt=toyRt[tz.id]; if(!rt||!rt.bubbles) continue;
   for(const bb of rt.bubbles){ const x=Math.round(bb.x), y=Math.round(bb.y), r=bb.r, al=Math.min(1,bb.life/400);
@@ -1047,12 +1075,12 @@ function draw(now){
   if(sc.ambient==='sparkles') for(const f of amb){ ctx.fillStyle=f.c==='c'?`rgba(140,240,255,${f.life})`:f.c==='p'?`rgba(255,160,230,${f.life})`:`rgba(210,170,255,${f.life})`; px(f.x,f.y); if(f.life>.6) px(f.x-1,f.y,3,1); }
   for(const s of stars){ s.trail.forEach(([x,y],i)=>{ ctx.fillStyle=`rgba(255,240,180,${i/s.trail.length*.7})`; px(x,y); }); ctx.fillStyle='#FFFFFF'; px(s.x-1,s.y,3,1); px(s.x,s.y-1,1,3); ctx.fillStyle='#FFE98A'; px(s.x,s.y); }
   for(const b of HB()){ const a=actorFor(b), bx=bodyBox(b,a); const top=Math.round(bx.y0);
-    if(a.emote&&now<a.emote.until){ const bob=Math.round(Math.sin(t*6)); { const e=EMOTE[a.emote.k]; ctx.drawImage(e,snap(a.x-e.width*ES/2+2),snap(top-e.height*ES-1+bob*ES),e.width*ES,e.height*ES); } }
-    else if(a.state!=='sleep'){ const ic=needIcon(b); if(ic){ const bob=Math.round(Math.sin(t*3+a.phase)); ctx.drawImage(ic,snap(a.x-ic.width*ES/2+2),snap(top-ic.height*ES-1+bob*ES),ic.width*ES,ic.height*ES); } }
+    if(a.emote&&now<a.emote.until){ const bob=Math.round(Math.sin(t*6)); { const e=EMOTE[a.emote.k]; ctx.drawImage(e,Math.round(a.x-e.width/2+3),Math.round(top-e.height+1+bob)); } }
+    else if(a.state!=='sleep'){ const ic=needIcon(b); if(ic){ const bob=Math.round(Math.sin(t*3+a.phase)); ctx.drawImage(ic,Math.round(a.x-ic.width/2+3),Math.round(top-ic.height+1+bob)); } }
     if(b.id===selectedId&&(dockId||document.querySelector('.scrim'))){ const bob=Math.round(Math.sin(t*5)*1.5), x=Math.round(a.x), y=top-6+bob;
       ctx.fillStyle='#14102A'; px(x-3,y,7,2); px(x-2,y+2,5,1); px(x-1,y+3,3,1);
       ctx.fillStyle='#6EE7B7'; px(x-2,y,5,1); px(x-1,y+1,3,1); px(x,y+2,1,1); } }
-  for(const p of fx){ const ic=ICN[p.k]; if(!ic){ if(!window.__mk){ window.__mk=1; console.warn('missing fx icon',p.k); } continue; } ctx.globalAlpha=Math.min(1,p.life/300); const fs=(p.k==='food'||p.k==='milk'||p.k==='coin')?.75:ES; ctx.drawImage(ic,snap(p.x+ic.width*(1-fs)/2),snap(p.y+ic.height*(1-fs)/2),ic.width*fs,ic.height*fs); ctx.globalAlpha=1; }
+  for(const p of fx){ const ic=ICN[p.k]; if(!ic){ if(!window.__mk){ window.__mk=1; console.warn('missing fx icon',p.k); } continue; } ctx.globalAlpha=Math.min(1,p.life/300); ctx.drawImage(ic,Math.round(p.x),Math.round(p.y)); ctx.globalAlpha=1; }
 }
 function frame(now){
   if(document.hidden){ raf=requestAnimationFrame(frame); lastFrame=now; return; }
