@@ -614,8 +614,8 @@ let cvs=null, ctx=null, K=4, raf=0, VIS={x0:0,x1:180,y0:0,y1:392}, BAR=40, actor
 for(const k in SCENES) for(const p of SCENES[k].props) getImg(p.src);
 for(const k in ITEMS.toys){ getImg(ITEMS.toys[k].src); if(ITEMS.toys[k].fly) getImg(ITEMS.toys[k].fly); }
 const snap=v=>Math.round(v*K)/K;
-const ES=0.5; // size of blobs, toys and their effects compared with the scenery
-function scaleAbout(x,y){ x=Math.round(x*2)/2; y=Math.round(y*2)/2; ctx.translate(x,y); ctx.scale(ES,ES); ctx.translate(-x,-y); }
+let ES=0.75; // size of blobs, toys and their effects compared with the scenery (fine-tuned to the screen in setupStage)
+function scaleAbout(x,y){ x=snap(x); y=snap(y); ctx.translate(x,y); ctx.scale(ES,ES); ctx.translate(-x,-y); }
 function toyAnchor(tz,now){ if(tz.kind==='hover'){ const rt=toyRt[tz.id]||{}; return [rt.bx??tz.x,rt.by??tz.y]; } if(tz.kind==='ball'){ const p=ballPos(tz,toyRt[tz.id],now); return [p.x,p.y]; } return [tz.x,tz.y]; }
 function walkRect(){ const w=SCENES[TH()].walk; const y1=Math.min(w[3],VIS.y1-BAR); return {x0:Math.max(w[0],VIS.x0+15), y0:w[1], x1:Math.min(w[2],VIS.x1-15), y1:Math.max(w[1]+40,y1)}; }
 const TOY_DEPTH={trampoline:26,bubbles:12,hover:7,ball:4,top:4,hatbox:8};
@@ -642,6 +642,7 @@ function setupStage(){
   K=Math.max(1,wide?Math.floor(Math.min(r.width*dpr/LW, r.height*dpr/LH))||1:Math.ceil(Math.max(r.width*dpr/LW, r.height*dpr/LH)));
   K=Math.min(K,Math.max(1,Math.ceil(dpr*3))); // cap the canvas size on very high-density screens
   const cw=LW*K/dpr, ch=LH*K/dpr, left=(r.width-cw)/2;
+  ES=Math.max(1,Math.round(K*.75))/K;
   cvs.width=LW*K; cvs.height=LH*K; cvs.style.width=cw+'px'; cvs.style.height=ch+'px'; cvs.style.left=left+'px'; cvs.style.top='0px';
   ctx.imageSmoothingEnabled=false;
   VIS={x0:-left/cw*LW, x1:(r.width-left)/cw*LW, y0:0, y1:Math.min(LH,r.height/ch*LH)};
@@ -761,7 +762,7 @@ function ballStep(tz,rt,now){
   const W=walkRect(); tz.x=Math.round(Math.min(W.x1-8,Math.max(W.x0+8,p.x))); tz.y=Math.round(Math.min(W.y1,Math.max(W.y0,p.y))); rt.fly=null; rt.drop=false; rt.vx=(p.x-f.from.x)*.8; sfx('bonk'); save();
 }
 function wander(b,a,W,slow){ let ok=false;
-  for(let i=0;i<12&&!ok;i++){ const ang=Math.random()*6.28, d=slow?4+Math.random()*6:(b.adult?10:6)+Math.random()*(b.adult?24:14);
+  for(let i=0;i<12&&!ok;i++){ const ang=Math.random()*6.28, d=(slow?4+Math.random()*6:(b.adult?10:6)+Math.random()*(b.adult?24:14))*(.4+ES*.8);
     a.tx=Math.min(W.x1,Math.max(W.x0,a.x+Math.cos(ang)*d)); a.ty=Math.min(W.y1,Math.max(W.y0,a.y+Math.sin(ang)*d*.6));
     ok=!blocked(a.tx,a.ty)&&!hiddenAt(a.tx,a.ty)&&pathClear(a.x,a.y,a.tx,a.ty); }
   if(ok){ a.state='walk'; a.t=0; a.hopT=0; a.slow=!!slow; a.ghost=false; }
@@ -817,7 +818,7 @@ function step(dt,now){
         else if(a.t>12000){ const pb=S.blobs.find(z=>z.id===a.partner); leaveToy(b,a); if(pb) leaveToy(pb,pa); }
         break; }
       case 'walk': {
-        const HOP=b.adult?440:300, len=(b.adult?7:4)*(a.slow?.5:1)*.6;
+        const HOP=b.adult?440:300, len=(b.adult?7:4)*(a.slow?.5:1)*(.2+ES*.8);
         a.hopT+=dt; const k=Math.min(1,a.hopT/HOP); a.hop=Math.sin(k*Math.PI)*(b.adult?4:2.5);
         const dx=a.tx-a.x, dy=a.ty-a.y, dist=Math.hypot(dx,dy); if(Math.abs(dx)>.5) a.flip=dx<0;
         const sp=len/HOP*dt;
@@ -831,7 +832,7 @@ function step(dt,now){
             else { a.state='idle'; a.t=0; a.wait=1500+Math.random()*4500; } } }
         break; }
       case 'chase': case 'flee': { const o=S.blobs.find(x=>x.id===a.target); const oa=o&&actors[o.id]; if(!oa||a.t>3200){ a.state='wiggle'; a.t=0; a.emote={k:'note',until:now+1100}; break; }
-        const HOP=300, len=(a.state==='chase'?8:7.5)*.6; a.hopT=(a.hopT||0)+dt; const k=Math.min(1,a.hopT/HOP); a.hop=Math.sin(k*Math.PI)*4;
+        const HOP=300, len=(a.state==='chase'?8:7.5)*(.2+ES*.8); a.hopT=(a.hopT||0)+dt; const k=Math.min(1,a.hopT/HOP); a.hop=Math.sin(k*Math.PI)*4;
         let tx=a.state==='chase'?oa.x:a.x+(a.x-oa.x), ty=a.state==='chase'?oa.y:a.y+(a.y-oa.y);
         tx=Math.min(W.x1,Math.max(W.x0,tx)); ty=Math.min(W.y1,Math.max(W.y0,ty));
         const dx=tx-a.x, dy=ty-a.y, dist=Math.hypot(dx,dy)||1; a.flip=dx<0; const sp=len/HOP*dt; if(!blocked(a.x+dx/dist*sp,a.y+dy/dist*sp)){ a.x+=dx/dist*sp; a.y+=dy/dist*sp; }
@@ -873,7 +874,7 @@ function step(dt,now){
           else if(T<rt.dur||rt.back){
             if(!rt.wp||Math.hypot(rt.wp[0]-rt.bx,rt.wp[1]-rt.by)<3){ if(T>=rt.dur){ rt.back=true; rt.wp=[tz.x,tz.y]; } else { const [nx,ny]=freeSpot(W2.x0+12+Math.random()*(W2.x1-W2.x0-24), W2.y0+10+Math.random()*(W2.y1-W2.y0-16)); rt.wp=[nx,ny]; } }
             if(rt.back&&Math.hypot(tz.x-rt.bx,tz.y-rt.by)<3){ rt.bx=tz.x; rt.by=tz.y; rt.back=false; rt.off=now; rt.wp=null; }
-            else if(!rt.off){ const dx=rt.wp[0]-rt.bx, dy=rt.wp[1]-rt.by, dd=Math.hypot(dx,dy)||1, sp=20*dt/1000; rt.bx+=dx/dd*Math.min(sp,dd); rt.by+=dy/dd*Math.min(sp,dd); if(Math.abs(dx)>1) rt.flip=dx<0;
+            else if(!rt.off){ const dx=rt.wp[0]-rt.bx, dy=rt.wp[1]-rt.by, dd=Math.hypot(dx,dy)||1, sp=30*ES*dt/1000; rt.bx+=dx/dd*Math.min(sp,dd); rt.by+=dy/dd*Math.min(sp,dd); if(Math.abs(dx)>1) rt.flip=dx<0;
               if(Math.random()<dt/90) fx.push({k:'puff',x:rt.bx+(rt.flip?15:-18)*ES,y:rt.by-(hz+4)*ES,vx:(rt.flip?14:-14)+(Math.random()-.5)*6,vy:-4-Math.random()*4,life:420}); }
             rt.z=hz; a.lift=DECK+hz; a.hop=0; a.x=rt.bx+(rt.flip?-seat:seat); a.y=rt.by+1; a.flip=!!rt.flip;
             if(!rt.played){ rt.played=true; sfx('hover'); } if(Math.random()<dt/2500) a.emote={k:'note',until:now+700}; }
@@ -979,15 +980,15 @@ function drawBlob(b,a,now){
       ctx.fillStyle='rgba(255,255,255,.9)'; px(sx_,sy_); if(big){ ctx.fillStyle='rgba(255,255,255,.55)'; px(sx_-1,sy_); px(sx_+1,sy_); px(sx_,sy_-1); px(sx_,sy_+1); } } }
 }
 function shadowAt(x,y,w,a=.28){ ctx.fillStyle=`rgba(8,6,24,${a})`; w=Math.max(4,Math.round(w)); ctx.fillRect(Math.round(x-w/2)+2,Math.round(y)-1,w-4,2); ctx.fillRect(Math.round(x-w/2)+1,Math.round(y),w-2,1); }
-const SHC={};
+let SHC=new Map();
 function castShadow(im,w,h,base){ // the sprite's own outline laid flat behind it, so the shadow follows its shape
-  const key=im.src+'|'+w+'|'+h+'|'+base; if(SHC[key]) return SHC[key]; if(!im.complete||!im.width) return null;
+  let per=SHC.get?null:null; if(!(SHC instanceof Map)) SHC=new Map(); per=SHC.get(im); if(!per){ per={}; SHC.set(im,per); } const key=w+'|'+h+'|'+base; if(key in per) return per[key]; if(im.complete===false||!im.width) return null;
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(im,0,0,w,h);
   const d=g.getImageData(0,0,w,h).data; let lo=-1; for(let y=h-1;y>=0&&lo<0;y--) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>100){ lo=y; break; }
-  if(base==null) base=lo; if(base<0) return SHC[key]=null;
+  if(base==null) base=lo; if(base<0) return per[key]=null;
   const SQ=.34, SK=.5, ow=w+Math.ceil(base*SK)+1, oh=Math.ceil(base*SQ)+2; const o=document.createElement('canvas'); o.width=ow; o.height=oh; const og=o.getContext('2d'); const od=og.createImageData(ow,oh);
   for(let y=0;y<=Math.min(base,h-1);y++){ const dd=base-y, sy=oh-1-Math.round(dd*SQ), sx=Math.round(dd*SK); for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>100){ const i=(sy*ow+x+sx)*4; od.data[i]=8; od.data[i+1]=6; od.data[i+2]=24; od.data[i+3]=y===base?120:80; } }
-  og.putImageData(od,0,0); return SHC[key]=o; }
+  og.putImageData(od,0,0); return per[key]=o; }
 function drawCast(im,w,h,cx,gy,base,flip,alpha=1){ const s=castShadow(im,w,h,base); if(!s){ shadowAt(cx,gy,w*.6); return; }
   ctx.save(); ctx.globalAlpha=alpha; if(flip){ ctx.translate(snap(cx+w/2),0); ctx.scale(-1,1); ctx.drawImage(s,0,snap(gy-s.height+1)); } else ctx.drawImage(s,snap(cx-w/2),snap(gy-s.height+1)); ctx.restore(); }
 function drawShadows(now){ // everything that stands on the ground casts its shadow first, so no shadow ever lands on top of a sprite
@@ -1052,7 +1053,7 @@ function draw(now){
     if(b.id===selectedId&&(dockId||document.querySelector('.scrim'))){ const bob=Math.round(Math.sin(t*5)*1.5), x=Math.round(a.x), y=top-6+bob;
       ctx.fillStyle='#14102A'; px(x-3,y,7,2); px(x-2,y+2,5,1); px(x-1,y+3,3,1);
       ctx.fillStyle='#6EE7B7'; px(x-2,y,5,1); px(x-1,y+1,3,1); px(x,y+2,1,1); } }
-  for(const p of fx){ const ic=ICN[p.k]; if(!ic){ if(!window.__mk){ window.__mk=1; console.warn('missing fx icon',p.k); } continue; } ctx.globalAlpha=Math.min(1,p.life/300); const fs=(p.k==='food'||p.k==='milk'||p.k==='coin')?.75:ES; ctx.drawImage(ic,snap(p.x+ic.width*(1-fs)/2),snap(p.y+ic.height*(1-fs)/2),ic.width*fs,ic.height*fs); ctx.globalAlpha=1; }
+  for(const p of fx){ const ic=ICN[p.k]; if(!ic){ if(!window.__mk){ window.__mk=1; console.warn('missing fx icon',p.k); } continue; } ctx.globalAlpha=Math.min(1,p.life/300); const fs=(p.k==='food'||p.k==='milk'||p.k==='coin')?Math.max(ES,.75):ES; ctx.drawImage(ic,snap(p.x+ic.width*(1-fs)/2),snap(p.y+ic.height*(1-fs)/2),ic.width*fs,ic.height*fs); ctx.globalAlpha=1; }
 }
 function frame(now){
   if(document.hidden){ raf=requestAnimationFrame(frame); lastFrame=now; return; }
