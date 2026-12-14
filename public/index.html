@@ -323,6 +323,25 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
 .hud .plate,.hud .plate *{line-height:1.12}
 .dex .rl{font-size:6px;white-space:nowrap;gap:3px;letter-spacing:0}
 .dex .lab{font-size:6.5px;letter-spacing:0}
+
+/* title screen: the Jungle Grove, title on top, a little crowd of blobs (3 at the back, 2, then 1 at the front) */
+.title.jungle{justify-content:flex-start;gap:0;padding:calc(var(--st) + 44px) 0 0;background:#0B1A12 var(--tbg) center 62%/cover no-repeat;image-rendering:pixelated}
+.title.jungle::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,10,20,.78) 0%,rgba(7,10,20,.25) 30%,rgba(7,10,20,0) 52%,rgba(7,10,20,.15) 72%,rgba(7,10,20,.7) 100%)}
+.title.jungle>*{position:relative}
+.title.jungle h1{margin-bottom:auto}
+.tgroup{display:flex;flex-direction:column;align-items:center;margin:auto 0 0}
+.tgroup .tr{display:flex;justify-content:center;gap:6px}
+.tgroup .tr+.tr{margin-top:-26px}
+.tgroup .tb{position:relative;display:flex;justify-content:center}
+.tgroup .tb::after{content:'';position:absolute;left:18%;right:18%;bottom:2px;height:10%;border-radius:50%;background:rgba(0,0,0,.35);z-index:-1;animation:tSh .9s ease-in-out infinite;animation-delay:inherit}
+.tgroup img{image-rendering:pixelated;animation:tHop .9s ease-in-out infinite;transform-origin:50% 100%;display:block}
+.tgroup .r1 img{width:60px;height:60px} .tgroup .r2 img{width:70px;height:70px} .tgroup .r3 img{width:82px;height:82px}
+@keyframes tSh{0%,100%{transform:scaleX(1);opacity:1}40%{transform:scaleX(.7);opacity:.6}}
+.title.jungle #tLoad,.title.jungle .tap{margin:22px 0 auto}
+.title.jungle .tap{color:#F4F1FF;text-shadow:0 2px 0 #000}
+.title.jungle .ver{color:#CFE7C8;text-shadow:0 1px 0 #000}
+.title.jungle .star{width:3px;height:3px;background:#E9FF8C;box-shadow:0 0 6px 2px rgba(214,255,110,.55);opacity:.85;animation:tFly 4.5s ease-in-out infinite}
+@keyframes tFly{0%,100%{transform:translate(0,0);opacity:.2}30%{opacity:.95}50%{transform:translate(8px,-10px);opacity:.7}75%{transform:translate(-6px,-4px);opacity:1}}
 </style>
 </head>
 <body>
@@ -350,7 +369,7 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
   <div class="hud-cards" id="habInfo" hidden></div>
   <div class="title" id="title"><div id="stars"></div>
     <h1>POCKET<span>BLOBS</span></h1>
-    <div class="row3" id="tBlobs"></div>
+    <div class="tgroup" id="tBlobs"></div>
     <div id="tLoad" style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="ldbar"><i id="ldI"></i></div><div class="ldt" id="ldT">LOADING...</div></div>
     <div class="tap" id="tTap" hidden>TAP TO PLAY</div>
     <div class="ver">A LITTLE GAME ABOUT ALIEN BLOBS</div></div>
@@ -2286,9 +2305,10 @@ function goalNudge(){ const g=GOALS[S.goal]; if(!g) return; let el=null;
 let titleGone=false;
 (function titleScreen(){
   const T=document.getElementById('title'); if(!T) return;
-  const st=document.getElementById('stars'); let sh=''; for(let i=0;i<40;i++) sh+=`<i class="star" style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s"></i>`; st.innerHTML=sh;
-  const picks=[['Aqua','Plain'],['Pink','Polka'],['Sun','Tiger'],['Lime','Fluffy'],['Violet','Cosmic']];
-  document.getElementById('tBlobs').innerHTML=picks.map(([c,p],i)=>`<img src="${BLOBS[p+'|'+c]}" alt="" style="animation-delay:${i*.13}s">`).join('');
+  T.classList.add('jungle'); T.style.setProperty('--tbg',`url(${SCENES.jungle.preview||SCENES.jungle.bg})`);
+  const st=document.getElementById('stars'); let sh=''; for(let i=0;i<16;i++) sh+=`<i class="star" style="left:${(6+Math.random()*88).toFixed(1)}%;top:${(30+Math.random()*58).toFixed(1)}%;animation-delay:${(Math.random()*4.5).toFixed(2)}s;animation-duration:${(3.5+Math.random()*2.5).toFixed(2)}s"></i>`; st.innerHTML=sh;
+  const rows=[[['Aqua','Plain'],['Pink','Polka'],['Sun','Tiger']],[['Lime','Fluffy'],['Sky','Plain']],[['Violet','Cosmic']]];
+  let k=0; document.getElementById('tBlobs').innerHTML=rows.map((r,ri)=>`<div class="tr r${ri+1}">${r.map(([c,p])=>{ const d=((k++)*.15).toFixed(2); return `<div class="tb" style="animation-delay:${d}s"><img src="${BLOBS[p+'|'+c]||BLOBS['Plain|'+c]}" alt="" style="animation-delay:${d}s"></div>`; }).join('')}</div>`).join('');
   const need=[...new Set([SCENES[TH()].bg,...SCENES[TH()].props.map(p=>p.src),...S.blobs.map(b=>BLOBS[(b.adult?b.pattern:'Baby')+'|'+b.colour]).filter(Boolean)])].map(getImg);
   const t0=performance.now();
   (function poll(){ if(!T.isConnected) return; const ok=need.filter(i=>i.complete&&i.width).length; const f=Math.min(ok/need.length,(performance.now()-t0)/700);
