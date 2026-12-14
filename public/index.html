@@ -324,12 +324,15 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
 .dex .rl{font-size:6px;white-space:nowrap;gap:3px;letter-spacing:0}
 .dex .lab{font-size:6.5px;letter-spacing:0}
 
-/* title screen: the Jungle Grove, title on top, a little crowd of blobs (3 at the back, 2, then 1 at the front) */
-.title.jungle{justify-content:flex-start;gap:0;padding:calc(var(--st) + 44px) 0 0;background:#0B1A12 var(--tbg) center 62%/cover no-repeat;image-rendering:pixelated}
-.title.jungle::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,10,20,.78) 0%,rgba(7,10,20,.25) 30%,rgba(7,10,20,0) 52%,rgba(7,10,20,.15) 72%,rgba(7,10,20,.7) 100%)}
-.title.jungle>*{position:relative}
-.title.jungle h1{margin-bottom:auto}
-.tgroup{display:flex;flex-direction:column;align-items:center;margin:auto 0 0}
+/* title screen: the Jungle Grove drawn in layers (ground and back plants, the blobs, then front plants), title stack centred */
+.title.jungle{background:#0B1A12;image-rendering:pixelated}
+.title.jungle canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#tBack{z-index:0}
+.title.jungle::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(7,10,20,.55) 0%,rgba(7,10,20,.12) 28%,rgba(7,10,20,0) 50%,rgba(7,10,20,.12) 72%,rgba(7,10,20,.6) 100%)}
+.title.jungle #stars{position:absolute;inset:0;z-index:3;pointer-events:none}
+.title.jungle h1,.title.jungle #tLoad,.title.jungle .tap,.title.jungle .ver{position:relative;z-index:4}
+.title.jungle .ver{position:absolute}
+.tgroup{position:relative;display:flex;flex-direction:column;align-items:center}
 .tgroup .tr{display:flex;justify-content:center;gap:6px}
 .tgroup .tr+.tr{margin-top:-26px}
 .tgroup .tb{position:relative;display:flex;justify-content:center}
@@ -337,8 +340,9 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
 .tgroup img{image-rendering:pixelated;animation:tHop .9s ease-in-out infinite;transform-origin:50% 100%;display:block}
 .tgroup .r1 img{width:60px;height:60px} .tgroup .r2 img{width:70px;height:70px} .tgroup .r3 img{width:82px;height:82px}
 @keyframes tSh{0%,100%{transform:scaleX(1);opacity:1}40%{transform:scaleX(.7);opacity:.6}}
-.title.jungle #tLoad,.title.jungle .tap{margin:22px 0 auto}
-.title.jungle .tap{color:#F4F1FF;text-shadow:0 2px 0 #000}
+.title.jungle .tap{color:#F4F1FF;text-shadow:0 2px 0 #000;background:rgba(7,10,20,.55);padding:7px 14px;border-radius:14px}
+.title.jungle #tLoad{background:rgba(7,10,20,.5);padding:8px 12px;border-radius:14px}
+.title.jungle .ldt{color:#CFE7C8}
 .title.jungle .ver{color:#CFE7C8;text-shadow:0 1px 0 #000}
 .title.jungle .star{width:3px;height:3px;background:#E9FF8C;box-shadow:0 0 6px 2px rgba(214,255,110,.55);opacity:.85;animation:tFly 4.5s ease-in-out infinite}
 @keyframes tFly{0%,100%{transform:translate(0,0);opacity:.2}30%{opacity:.95}50%{transform:translate(8px,-10px);opacity:.7}75%{transform:translate(-6px,-4px);opacity:1}}
@@ -367,9 +371,9 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
   </div>
   </div>
   <div class="hud-cards" id="habInfo" hidden></div>
-  <div class="title" id="title"><div id="stars"></div>
+  <div class="title" id="title"><canvas id="tBack" aria-hidden="true"></canvas><div id="stars"></div>
     <h1>POCKET<span>BLOBS</span></h1>
-    <div class="tgroup" id="tBlobs"></div>
+    
     <div id="tLoad" style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="ldbar"><i id="ldI"></i></div><div class="ldt" id="ldT">LOADING...</div></div>
     <div class="tap" id="tTap" hidden>TAP TO PLAY</div>
     <div class="ver">A LITTLE GAME ABOUT ALIEN BLOBS</div></div>
@@ -2305,15 +2309,46 @@ function goalNudge(){ const g=GOALS[S.goal]; if(!g) return; let el=null;
 let titleGone=false;
 (function titleScreen(){
   const T=document.getElementById('title'); if(!T) return;
-  T.classList.add('jungle'); T.style.setProperty('--tbg',`url(${SCENES.jungle.preview||SCENES.jungle.bg})`);
+  T.classList.add('jungle');
+  // The Jungle Grove with a few blobs (and a baby) hopping about it, drawn like the game: everything sorted by where it stands,
+  // so plants in front of a blob cover it. Blobs keep clear of the title and the tap-to-play text.
+  const tc=document.getElementById('tBack'), tg=tc.getContext('2d'), sc=SCENES.jungle, TES=.8;
+  const cast=[['Aqua','Plain'],['Pink','Polka'],['Sun','Tiger'],['Lime','Fluffy'],['Sky','Plain'],['Violet','Cosmic'],['Pink','Baby']];
+  let view=null, crowd=[];
+  function layoutTitle(){ const W=T.clientWidth, H=T.clientHeight, dpr=window.devicePixelRatio||1, s=Math.max(W/LW,H/LH), ox=(W-LW*s)/2, oy=(H-LH*s)/2;
+    tc.width=Math.round(W*dpr); tc.height=Math.round(H*dpr); view={W,H,dpr,s,ox,oy};
+    const toScene=r=>({x0:(r.left-ox)/s,x1:(r.right-ox)/s,y0:(r.top-oy)/s,y1:(r.bottom-oy)/s}), tr=T.getBoundingClientRect();
+    const rel=el=>{ const r=el.getBoundingClientRect(); return {left:r.left-tr.left,right:r.right-tr.left,top:r.top-tr.top,bottom:r.bottom-tr.top}; };
+    const text=[T.querySelector('h1'),document.getElementById(document.getElementById('tTap').hidden?'tLoad':'tTap'),T.querySelector('.ver')].map(el=>toScene(rel(el)));
+    const vis={x0:(14-ox)/s,x1:(W-14-ox)/s,y0:(H*.16-oy)/s,y1:(H-50-oy)/s}, w=sc.walk;
+    const keepOut=(x,y,baby)=>{ const hw=(baby?9:12)*TES+3, ht=(baby?16:26)*TES+3;
+      if(x-hw<Math.max(vis.x0,w[0])||x+hw>Math.min(vis.x1,w[2])||y-ht<Math.max(vis.y0,w[1]+8)||y>Math.min(vis.y1,w[3])) return true;
+      if(text.some(r=>x+hw>r.x0-4&&x-hw<r.x1+4&&y>r.y0-4&&y-ht<r.y1+4)) return true;
+      return sc.props.some(pr=>{ const im=getImg(pr.src), pw=im.width||40, inset=pw*.22; return x>pr.x+inset-hw&&x<pr.x+pw-inset+hw&&y>pr.y+ht*.5&&y<pr.base+6; }); };
+    let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    crowd=[]; for(const [c,p] of cast){ const baby=p==='Baby'; let best=null;
+      for(let i=0;i<500&&!best;i++){ const x=w[0]+rnd()*(w[2]-w[0]), y=w[1]+rnd()*(w[3]-w[1]); if(keepOut(x,y,baby)) continue; if(crowd.some(o=>Math.hypot(o.x-x,(o.y-y)*1.3)<(i<350?34:24))) continue; best={x,y}; }
+      if(!best) continue; // no room on a very small screen: leave this one out
+      crowd.push({...best,baby,img:getImg(BLOBS[p+'|'+c]||BLOBS['Plain|'+c]),ph:rnd()*1000,per:baby?620:1000+rnd()*300,flip:rnd()<.5}); }
+  }
+  function drawTitleScene(now){ if(!T.isConnected) return; const bg=getImg(sc.bg); if(!bg.width||!view){ requestAnimationFrame(drawTitleScene); return; }
+    const {dpr,s,ox,oy}=view; tg.setTransform(1,0,0,1,0,0); tg.clearRect(0,0,tc.width,tc.height); tg.imageSmoothingEnabled=false; tg.setTransform(s*dpr,0,0,s*dpr,ox*dpr,oy*dpr);
+    tg.drawImage(bg,0,0);
+    const items=sc.props.map(pr=>({y:pr.base,draw:()=>{ const im=getImg(pr.src); if(im.width) tg.drawImage(im,pr.x,pr.y); }}));
+    for(const b of crowd) items.push({y:b.y,draw:()=>{ const u=((now+b.ph)%b.per)/b.per, air=u<.55?Math.sin(u/.55*Math.PI):0, land=u>=.55&&u<.7?Math.sin((u-.55)/.15*Math.PI):0;
+      const hop=air*(b.baby?5:7), sx=1+land*.12-air*.05, sy=1-land*.12+air*.06, w=b.img.width*TES*(b.baby?.85:1), h=b.img.height*TES*(b.baby?.85:1);
+      tg.save(); tg.fillStyle='rgba(0,0,0,.28)'; tg.beginPath(); tg.ellipse(b.x,b.y-1,w*.34*(1-air*.3),2.2*(1-air*.3),0,0,6.283); tg.fill();
+      tg.translate(Math.round(b.x*4)/4,Math.round((b.y-hop)*4)/4); tg.scale(b.flip?-sx:sx,sy); tg.drawImage(b.img,-w/2,-h+1,w,h); tg.restore(); }});
+    items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw());
+    requestAnimationFrame(drawTitleScene); }
+  setTimeout(()=>{ layoutTitle(); requestAnimationFrame(drawTitleScene); },30);
+  addEventListener('resize',()=>{ if(T.isConnected) layoutTitle(); });
   const st=document.getElementById('stars'); let sh=''; for(let i=0;i<16;i++) sh+=`<i class="star" style="left:${(6+Math.random()*88).toFixed(1)}%;top:${(30+Math.random()*58).toFixed(1)}%;animation-delay:${(Math.random()*4.5).toFixed(2)}s;animation-duration:${(3.5+Math.random()*2.5).toFixed(2)}s"></i>`; st.innerHTML=sh;
-  const rows=[[['Aqua','Plain'],['Pink','Polka'],['Sun','Tiger']],[['Lime','Fluffy'],['Sky','Plain']],[['Violet','Cosmic']]];
-  let k=0; document.getElementById('tBlobs').innerHTML=rows.map((r,ri)=>`<div class="tr r${ri+1}">${r.map(([c,p])=>{ const d=((k++)*.15).toFixed(2); return `<div class="tb" style="animation-delay:${d}s"><img src="${BLOBS[p+'|'+c]||BLOBS['Plain|'+c]}" alt="" style="animation-delay:${d}s"></div>`; }).join('')}</div>`).join('');
   const need=[...new Set([SCENES[TH()].bg,...SCENES[TH()].props.map(p=>p.src),...S.blobs.map(b=>BLOBS[(b.adult?b.pattern:'Baby')+'|'+b.colour]).filter(Boolean)])].map(getImg);
   const t0=performance.now();
   (function poll(){ if(!T.isConnected) return; const ok=need.filter(i=>i.complete&&i.width).length; const f=Math.min(ok/need.length,(performance.now()-t0)/700);
     document.getElementById('ldI').style.width=Math.round(f*100)+'%';
-    if(f>=1||performance.now()-t0>8000){ document.getElementById('tLoad').hidden=true; document.getElementById('tTap').hidden=false; document.getElementById('ldT').textContent='READY'; T.onclick=go; T.addEventListener('keydown',go); return; }
+    if(f>=1||performance.now()-t0>8000){ document.getElementById('tLoad').hidden=true; document.getElementById('tTap').hidden=false; document.getElementById('ldT').textContent='READY'; layoutTitle(); T.onclick=go; T.addEventListener('keydown',go); return; }
     setTimeout(poll,60); })();
   function go(){ if(titleGone) return; titleGone=true; if(S.sound){ audio(); sfx('levelup'); } T.classList.add('out'); setTimeout(()=>T.remove(),500);
     if(firstRun) setTimeout(()=>toast('Welcome to your pod! These two blobs are yours to look after.','heart'),700); goalTick(); }
