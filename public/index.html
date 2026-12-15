@@ -891,7 +891,7 @@ for(const k in ITEMS.toys){ getImg(ITEMS.toys[k].src); if(ITEMS.toys[k].fly) get
 const snap=v=>Math.round(v*K)/K;
 let ES=SS; // size of one art pixel (blobs, toys, scenery, effects) in game units
 function scaleAbout(x,y){ x=snap(x); y=snap(y); ctx.translate(x,y); ctx.scale(ES,ES); ctx.translate(-x,-y); }
-function toyAnchor(tz,now){ if(tz.kind==='hover'){ const rt=toyRt[tz.id]||{}; return [rt.bx??tz.x,rt.by??tz.y]; } if(tz.kind==='ball'){ const p=ballPos(tz,toyRt[tz.id],now); return [p.x,p.y]; } return [tz.x,tz.y]; }
+function toyAnchor(tz,now){ if(tz.kind==='hover'){ const rt=toyRt[tz.id]||{}; return [rt.bx??tz.x,rt.by??tz.y]; } if(tz.kind==='ball'){ const p=ballPos(tz,toyRt[tz.id],now); return [p.x,p.y]; } const rt=toyRt[tz.id]; if(rt&&rt.px!=null) return [rt.px,rt.py]; return [tz.x,tz.y]; }
 function walkRect(){ const w=SCENES[TH()].walk; const y1=Math.min(w[3],VIS.y1-BAR); return {x0:Math.max(w[0],VIS.x0+15), y0:w[1], x1:Math.min(w[2],VIS.x1-15), y1:Math.max(w[1]+40,y1)}; }
 const TOY_DEPTH={trampoline:26,bubbles:12,hover:7,ball:4,top:4,hatbox:8};
 function toyBlocks(ignore){ return curHab().toys.filter(t=>t.id!==ignore&&!(toyRt[t.id]&&(toyRt[t.id].fly||toyRt[t.id].on))).map(t=>{ const a=ITEMS.toys[t.kind], d=TOY_DEPTH[t.kind]||6; return [t.x,t.y-d*ES/2,a.w*ES/2-1,d*ES/2+1,t.id]; }); }
@@ -1200,7 +1200,7 @@ function step(dt,now){
           if(rt.stepAt!==now){ rt.stepAt=now; rt.ang+=(Math.random()-.5)*dt*.008+Math.sin(T/700)*dt*.0012;
             const nx=rt.px+Math.cos(rt.ang)*sp*dt, ny=rt.py+Math.sin(rt.ang)*sp*.65*dt;
             if(nx<W2.x0+6||nx>W2.x1-6||ny<W2.y0+3||ny>W2.y1-3||blocked(nx,ny,tz.id)) rt.ang+=Math.PI*(.6+Math.random()*.8); else { rt.px=nx; rt.py=ny; } }
-          const side=a.x<rt.px?-1:1, tx=rt.px+side*11*ES, ty=rt.py+1, ddx=tx-a.x, ddy=ty-a.y, dist=Math.hypot(ddx,ddy);
+          const side=a.x<rt.px?-1:1, tx=rt.px+side*26*ES, ty=rt.py, ddx=tx-a.x, ddy=ty-a.y, dist=Math.hypot(ddx,ddy);
           const HOP=260; a.hopT=(a.hopT||0)+dt; const hk=Math.min(1,a.hopT/HOP);
           if(dist>1.5){ a.hop=Math.sin(hk*Math.PI)*4; const v=Math.min(dist,Math.max(sp*1.05,dist*.004)*dt); const mx=a.x+ddx/dist*v, my=a.y+ddy/dist*v; if(!blocked(mx,my,tz.id)){ a.x=mx; a.y=my; } else a.x+=ddx/dist*v*.5; }
           else a.hop=Math.max(0,a.hop-dt/40);
@@ -1352,7 +1352,7 @@ function drawShadows(now){ // everything that stands on the ground casts its sha
 function shadowToy(tz,it,now){ {
     if(tz.kind==='ball'){ const p=ballPos(tz,toyRt[tz.id],now); shadowAt(p.x,p.y,it.w*Math.max(.45,1-p.z/40),.24); }
     else if(tz.kind==='hover'){ const rt=toyRt[tz.id]||{}; if(rt.on) shadowAt(rt.bx??tz.x,rt.by??tz.y,it.w*.8,.2); else drawCast(getImg(it.src),it.w,it.h,rt.bx??tz.x,rt.by??tz.y,null,!!rt.flip); }
-    else drawCast(getImg(it.src),it.w,it.h,tz.x,tz.y,null,false); }
+    else { const rt=toyRt[tz.id]||{}; drawCast(getImg(it.src),it.w,it.h,rt.px??tz.x,rt.py??tz.y,null,false); } }
 }
 function shadowBlob(b,a){ { const im=getImg(BLOBS[(b.adult?b.pattern:'Baby')+'|'+b.colour]); if(!im.width){ shadowAt(a.x+a.ox,a.y,b.adult?22:15,.3); return; }
     const ft=b.adult?FOOT+(im.height-32):BFOOT; if(a.hop>1) shadowAt(a.x+a.ox,a.y,Math.round((b.adult?20:13)-a.hop*1.2),.26); else drawCast(im,im.width,im.height,a.x+a.ox,a.y,ft,!!a.flip); }
