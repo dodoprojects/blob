@@ -352,6 +352,28 @@ html.pwa,html.pwa body{height:var(--appH,100%)}
 button.fr,button.btn,.fr{background-color:transparent}
 .menu-grid .btn .small{line-height:1.15;font-weight:500}
 .mtools .btn{white-space:nowrap;padding:2px 8px}
+
+/* shiny blobs */
+.shinytag{background:linear-gradient(90deg,#FFD23F,#FFF6B0,#FFD23F);color:#2E2000}
+.shy{position:absolute;top:3px;left:3px;width:9px;height:9px;z-index:2;background:radial-gradient(circle,#FFF6B0 0 2px,transparent 2.5px),linear-gradient(#FFD23F,#FFD23F) center/1.5px 9px no-repeat,linear-gradient(#FFD23F,#FFD23F) center/9px 1.5px no-repeat}
+.dex .cell{position:relative}
+
+/* small mini-games (placeholder art for now) */
+.mgfs .mgbody{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:auto;padding:12px 0 calc(var(--sb) + 16px);background:radial-gradient(ellipse at 50% 40%,#1D3A2A,#07061A 75%)}
+.says{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 24px;max-width:380px;width:100%;margin:0 auto}
+.sayp{aspect-ratio:1;border-radius:26px;border:4px solid var(--c);background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;transition:transform .08s,background .08s,box-shadow .08s}
+.sayp img{width:66%!important;height:auto!important;image-rendering:pixelated}
+.sayp.on{background:color-mix(in srgb,var(--c) 70%,transparent);transform:scale(1.06);box-shadow:0 0 26px var(--c)}
+.sayp.on img{animation:tHop .3s ease-out}
+.sayp.want{box-shadow:0 0 0 4px #fff,0 0 26px var(--c)}
+.dig{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-width:360px;width:100%;margin:0 auto;padding:0 16px}
+.digc{aspect-ratio:1;border-radius:12px;border:3px solid #3B2A1A;background:#7A5532 repeating-linear-gradient(45deg,rgba(0,0,0,.09) 0 4px,transparent 4px 8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#FFE9B0;font-family:var(--px);font-size:8px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25);padding:0}
+.digc.dug{background:#3A2616;box-shadow:inset 0 4px 0 rgba(0,0,0,.35)}
+.digc.gold{border-color:var(--gold);background:#5A4214} .digc.gem{background:#3E2E5C}
+.digc.rock i{width:56%;height:44%;border-radius:45% 50% 40% 45%;background:#8D8A9E;box-shadow:inset -3px -3px 0 #5E5B70,inset 2px 2px 0 #B5B2C4;display:block}
+.digc .hint{font-size:15px;color:#FFD9A0}
+.digc.miss{opacity:.5;border-style:dashed}
+.digc img{width:22px!important;height:22px!important}
 </style>
 </head>
 <body>
@@ -567,6 +589,8 @@ function sanitize(s){
   s.blobs=s.blobs.filter(b=>b&&typeof b==='object'&&typeof b.colour==='string'&&typeof b.pattern==='string');
   for(const b of s.blobs){ if(!b.id) b.id='b'+Math.random().toString(36).slice(2); if(!b.name) b.name='Blob'; for(const k of ['fedAt','cleanAt','funAt','born']) if(typeof b[k]!=='number') b[k]=Date.now(); if(typeof b.grown!=='number') b.grown=b.adult?GROW_MS:0; }
   if(!s.dex||typeof s.dex!=='object'||Array.isArray(s.dex)) s.dex={};
+  if(s.shinyDex!==undefined&&(typeof s.shinyDex!=='object'||Array.isArray(s.shinyDex)||!s.shinyDex)) s.shinyDex={};
+  if(s.mg!==undefined&&(typeof s.mg!=='object'||Array.isArray(s.mg)||!s.mg)) s.mg={};
   if(s.habitats!==undefined&&!Array.isArray(s.habitats)) delete s.habitats;
   if(Array.isArray(s.habitats)){ s.habitats=s.habitats.filter(h=>h&&typeof h==='object'); for(const h of s.habitats){ if(!h.id) h.id='h'+Math.random().toString(36).slice(2); if(!Array.isArray(h.toys)) h.toys=[]; } if(!s.habitats.length) delete s.habitats; }
   if(s.incubators!==undefined&&!Array.isArray(s.incubators)) delete s.incubators;
@@ -607,7 +631,12 @@ function statBars(st){ return STATS.map(([k,n,c])=>`<div class="sbar"><span styl
 function statValueBonus(b){ return b.adult?Math.max(0,Math.round((statTotal(statsOf(b))-90)*.8)):0; }
 
 function makeBlob(colour,pattern,adult,st){ const now=Date.now(); return {id:nextId(), name:pickName(), colour, pattern, grown:adult?GROW_MS:0, adult:!!adult, fedAt:now, cleanAt:now, funAt:now, born:now, fx:Math.random(), fy:Math.random(), hab:S.cur||'h1', st:st||randStats(colour,pattern), trait:TRAIT_LIST[Math.floor(Math.random()*TRAIT_LIST.length)]}; }
-function discover(b){ if(!b.adult) return false; const k=b.colour+'|'+b.pattern; if(!S.dex[k]){ S.dex[k]=Date.now(); return true; } return false; }
+// Shiny blobs: a rare sparkly version of any kind, found by hatching. A second collection on top of the Blobdex.
+const SHINY_RATE=1/40, LUCKY_SHINY=1/6;
+function shinyCount(){ return Object.keys(S.shinyDex||{}).length; }
+function discover(b){ if(!b.adult) return false; const k=b.colour+'|'+b.pattern;
+  if(b.shiny){ if(!S.shinyDex) S.shinyDex={}; if(!S.shinyDex[k]) S.shinyDex[k]=Date.now(); }
+  if(!S.dex[k]){ S.dex[k]=Date.now(); return true; } return false; }
 function starterBlobs(){ const a=makeBlob('Aqua','Plain',true); a.name='Pip'; a.fx=.3; a.fy=.4; const b=makeBlob('Sun','Plain',true); b.name='Orb'; b.fx=.65; b.fy=.6; const n=Date.now(); for(const x of [a,b]){ x.needsStart=true; x.st={spd:18+(Math.random()*8|0),sta:18+(Math.random()*8|0),spi:18+(Math.random()*8|0)}; } S.blobs.push(a,b); discover(a); discover(b); }
 if(!S.habitats&&!S.blobs.length){ S.habitats=[{id:'h1',theme:S.theme||'pod',toys:[]}]; S.cur='h1'; S.incubators=[null]; }
 if(!S.blobs.length && !S.started){ S.started=true; starterBlobs(); }
@@ -620,7 +649,7 @@ function tier(c,p){ if(isSpecial(p)) return 5; return Math.min(4,PATTERN_TIER[p]
 const DIAMOND_VALUE=25000, DIAMOND_CHANCE=0.003;
 function baseValue(c,p){ if(isSpecial(p)) return SPECIALS[p].value; return Math.round(COLOUR_VALUE[c]*PATTERN_MULT[p]); }
 function isWanted(b){ return S.wanted && b.adult && b.colour===S.wanted.colour && b.pattern===S.wanted.pattern; }
-function sellValue(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.5+.5*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; return Math.round(v+statValueBonus(b)); }
+function sellValue(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.5+.5*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round(v+statValueBonus(b)); }
 function mixOdds(a,b){
   const col={};
   if(a.colour===b.colour) col[a.colour]=1;
@@ -741,14 +770,15 @@ ICN.food=pxCanvas(ITEMS.food); ICN.milk=pxCanvas(ITEMS.milk);
 NEED.food=needBubble(ICN.food,ICN.food.width,ICN.food.height);
 NEED.milk=needBubble(ICN.milk,16,16); NEED.soap=needBubble(pxCanvas(ITEMS.soap),16,16);
 smallCanvas(ITEMS.toys.ball.src,9,9,(c,im)=>{ NEED.fun=needBubble(im,9,9); });
-const MAX_TOYS=4, MAX_HABS=5, HAB_PRICES=[0,800,2000,4000,8000], MAX_INC=4, INC_PRICES=[0,500,1200,2500];
+const MAX_TOYS=4, MAX_HABS=5, HAB_PRICES=[0,800,2000,4000,8000], MAX_INC=6, INC_PRICES=[0,500,1200,2500,9000,24000];
 // needs: minutes from full to empty
 const DRAIN=TIMING.drain;
 const LOVE_COOLDOWN=TIMING.love;
 function curHab(){ return S.habitats.find(h=>h.id===S.cur)||S.habitats[0]; }
 function TH(){ return curHab().theme; }
 function HB(h=curHab()){ return S.blobs.filter(b=>b.hab===h.id); }
-const EXT_PRICES=[3000,9000,25000], EXT_STEP=2;
+const EXT_PRICES=[3000,9000,25000], EXT_STEP=2, LUCKY_PRICE=20;
+function luckyKinds(){ return Object.keys(S.dex).map(k=>k.split('|')).filter(([c,p])=>COLOURS.includes(c)&&PATTERNS.includes(p)&&!isSpecial(p)); }
 function capacity(h=curHab()){ return THEMES[h.theme].cap+EXT_STEP*(h.ext||0); }
 function habName(h){ return THEMES[h.theme].name; }
 function habIndex(h){ return S.habitats.indexOf(h)+1; }
@@ -779,7 +809,7 @@ function funLvl(b,now=Date.now()){ return lvl(b.funAt,drainMins(b,'funAt'),now);
 function setLvl(b,key,v,now=Date.now()){ const mins=drainMins(b,key); b[key]=now-(100-Math.max(0,Math.min(100,v)))/100*mins*60000; }
 // overall wellbeing used for value + growth
 happy=function(b,now=Date.now()){ return (foodLvl(b,now)+cleanLvl(b,now)+funLvl(b,now))/3; };
-sellValue=function(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.3+.7*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; return Math.round(v+statValueBonus(b)); };
+sellValue=function(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.3+.7*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round(v+statValueBonus(b)); };
 function isSad(b,now=Date.now()){ return happy(b,now)<35||foodLvl(b,now)<12||cleanLvl(b,now)<12||funLvl(b,now)<12; }
 function worstNeed(b,now=Date.now()){ const n=[['food',foodLvl(b,now)],['clean',cleanLvl(b,now)],['fun',funLvl(b,now)]].sort((x,y)=>x[1]-y[1])[0]; return n[1]<40?n[0]:null; }
 // cosmic is ultra rare and pricey
@@ -1229,6 +1259,12 @@ function drawBlob(b,a,now){
     const hx=snap(a.x+a.ox-H.w/2+(a.flip?-1:1)), hy=snap(dy+top-H.h+sink);
     if(a.flip){ ctx.save(); ctx.translate(hx+H.w,hy); ctx.scale(-1,1); ctx.drawImage(hi,0,0); ctx.restore(); } else ctx.drawImage(hi,hx,hy); } }
   if(cl<25){ for(let i=0;i<2;i++){ const ang=now/300+i*3.1; ctx.fillStyle='#14102A'; px(cx+Math.cos(ang)*10,dy+2+Math.sin(ang*1.7)*3); } }
+  if(b.shiny){ // shiny: little gold stars twinkle around the body, one after another
+    for(let i=0;i<3;i++){ const P=1400, t0=now+a.phase+i*P/3, cyc=Math.floor(t0/P), ph=(t0%P)/P; if(ph>.45) continue;
+      const r=Math.abs(Math.sin(cyc*12.9898+i*7.1+a.phase)*43758.5)%1, r2=Math.abs(Math.sin(cyc*78.233+i*3.3+a.phase)*12345.6)%1;
+      const sx_=Math.round(dx-2+(w+4)*r), sy_=Math.round(dy-2+h*.75*r2), big=ph>.12&&ph<.32;
+      ctx.fillStyle='#FFF6B0'; px(sx_,sy_); ctx.fillStyle=big?'rgba(255,210,63,.95)':'rgba(255,210,63,.6)'; px(sx_-1,sy_); px(sx_+1,sy_); px(sx_,sy_-1); px(sx_,sy_+1);
+      if(big){ ctx.fillStyle='rgba(255,210,63,.45)'; px(sx_-2,sy_); px(sx_+2,sy_); px(sx_,sy_-2); px(sx_,sy_+2); } } }
   if(isCosmic){ // subtle twinkle: a tiny star blinks somewhere on the body now and then
     const P=1900, cyc=Math.floor((now+a.phase)/P), ph=((now+a.phase)%P)/P;
     if(ph<.2){ const r=Math.abs(Math.sin(cyc*12.9898+a.phase)*43758.5)%1, r2=Math.abs(Math.sin(cyc*78.233+a.phase)*12345.6)%1;
@@ -1502,7 +1538,7 @@ function miniStage(canvas,b){
 function openBlob(id){
   const b=S.blobs.find(x=>x.id===id); if(!b) return;
   const d=sheet(`<div class="row"><div><h1>${esc(b.name.toUpperCase())}</h1><div class="muted">${b.adult?`${kindName(b.colour,b.pattern)}`:`Baby ${b.colour} · pattern unknown`}</div></div>
-     ${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</div>
+     <span style="display:flex;gap:4px;align-items:center">${b.shiny?'<span class="rar shinytag">SHINY</span>':''}${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</span></div>
     <canvas id="mini" class="fr inset" style="width:100%;aspect-ratio:180/76;display:block;padding:0" aria-hidden="true"></canvas>
     <div id="sheetLive" style="display:flex;flex-direction:column;gap:8px"></div>
     ${b.adult?'':`<button class="btn dustbtn wide" id="bGrow">GROW UP NOW · ${dustSm(10)} ${dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN)}</button>`}
@@ -1524,8 +1560,8 @@ function openBlob(id){
   d.querySelector('#bTrait').onclick=()=>{ if(!buyGuard()) return; if(!spendDust(10)) return; const old=traitOf(b), opts=TRAIT_LIST.filter(k=>k!==old); b.trait=opts[Math.floor(Math.random()*opts.length)]; stat('traitSwaps'); save(); sfx('star'); openBlob(id); toast(`${b.name} is now ${b.trait}!`,{c:b.colour,p:b.pattern}); };
   d.querySelector('#bMove').onclick=()=>moveBlob(id);
 }
-const TRAIN_REST=20*MIN, TRAIN_GAIN=3;
-const trainPrice=s=>Math.round((40+s*s*.6)/10)*10;
+const TRAIN_REST=30*MIN, TRAIN_GAIN=2;
+const trainPrice=s=>Math.round((60+s*s*1.4)/10)*10;
 function trainHtml(b){ const st=statsOf(b), now=Date.now(), rest=(b.trainAt||0)+TRAIN_REST-now;
   if(rest>0) return `<div class="row" style="gap:8px;margin-top:4px"><span class="small muted grow">Resting after training · ${fmtTime(rest)}</span><button class="btn dustbtn" id="bRest" style="min-height:40px;font-size:8px;padding:2px 8px">TRAIN NOW ${dustSm(10)} 1</button></div>`;
   return `<div class="cap" style="margin-top:4px">TRAIN · +${TRAIN_GAIN} TO ONE STAT</div><div class="grid3">${STATS.map(([k,n,c])=>st[k]>=99?`<button class="btn" disabled style="min-height:44px;font-size:8px">${n} MAX</button>`:`<button class="btn" data-train="${k}" style="min-height:44px;font-size:8px;padding:2px;display:flex;flex-direction:column;gap:3px" ${S.coins<trainPrice(st[k])?'disabled':''}><span style="color:${c}">+${TRAIN_GAIN} ${k.toUpperCase()}</span><span style="display:flex;align-items:center;gap:3px">${coinSm()}${fmtS(trainPrice(st[k]))}</span></button>`).join('')}</div>`; }
@@ -1636,7 +1672,7 @@ function renderMerge(){
       ${info||`<div class="small muted" style="text-align:center">${adults.length<2?'You need two grown blobs to merge. Buy one at the Market or wait for a baby to grow up.':'Tap two grown blobs below to see what their baby might be.'}</div>`}
       <button class="btn p wide" id="doMerge" ${!(A&&B)||S.coins<MERGE_COST||free<0?'disabled':''}>${free<0?'ALL INCUBATORS BUSY':A&&B?`MERGE · ${coinSm()} ${MERGE_COST}`:'PICK TWO BLOBS'}</button></div>
     <div class="mtools"><span class="cap">SORT</span>${[['value','VALUE'],['colour','COLOUR'],['speed','STATS']].map(([k,n])=>`<button class="btn ${mergeSort===k?'g':''}" data-sort="${k}">${n}</button>`).join('')}<button class="btn" id="mRec" style="margin-left:auto">RECIPES ${rec.n}/${rec.of}</button></div>
-    <div class="mgrid">${sorted.map(b=>{ const n=mergePick.indexOf(b.id); return `<button class="pick" data-id="${b.id}" aria-pressed="${n>=0}">${n>=0?`<span class="pn">${n+1}</span>`:''}${blobImg(b.colour,b.pattern,true,40)}<span class="nm">${esc(b.name.toUpperCase())}</span><span class="small muted" style="font-size:12px;line-height:1">${isSpecial(b.pattern)?b.pattern:b.colour+'<br>'+b.pattern}<br><span style="color:#BDF4FF">${traitOf(b)}</span></span></button>`; }).join('')}</div>
+    <div class="mgrid">${sorted.map(b=>{ const n=mergePick.indexOf(b.id); return `<button class="pick" data-id="${b.id}" aria-pressed="${n>=0}">${n>=0?`<span class="pn">${n+1}</span>`:''}${b.shiny?'<span class="shy"></span>':''}${blobImg(b.colour,b.pattern,true,40)}<span class="nm">${esc(b.name.toUpperCase())}</span><span class="small muted" style="font-size:12px;line-height:1">${isSpecial(b.pattern)?b.pattern:b.colour+'<br>'+b.pattern}<br><span style="color:#BDF4FF">${traitOf(b)}</span></span></button>`; }).join('')}</div>
   </div>`;
   const g=view.querySelector('.mgrid'); if(g) g.scrollTop=st0;
   view.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{ sfx('ui'); const id=el.dataset.id; if(mergePick.includes(id)) mergePick=mergePick.filter(x=>x!==id); else { mergePick.push(id); if(mergePick.length>2) mergePick.shift(); } renderMerge(); });
@@ -1651,7 +1687,7 @@ function renderMerge(){
 }
 function collectBaby(i){
   const inc=S.incubators[i]; if(!inc||HB().length>=capacity()) return;
-  const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(inc.st&&inc.st.spark) setTimeout(()=>toast(`${b.name} was born with extra ${STATS.find(s=>s[0]===inc.st.spark)[1].toLowerCase()}!`,'spark'),600); if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
+  const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(Math.random()<(inc.lucky?LUCKY_SHINY:SHINY_RATE)){ b.shiny=true; stat('shiny'); setTimeout(()=>{ sfx('levelup'); toast(`${b.name} is SHINY! A rare sparkly blob, worth 3 times as much.`,'spark'); },1200); } if(inc.st&&inc.st.spark) setTimeout(()=>toast(`${b.name} was born with extra ${STATS.find(s=>s[0]===inc.st.spark)[1].toLowerCase()}!`,'spark'),600); if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
   setTab('habitat'); const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),150); sfx('baby');
   toast(`Say hello to ${b.name}!`,{c:b.colour,p:'Baby'});
 }
@@ -1692,8 +1728,14 @@ function renderMarket(){
   <div class="card fr"><span style="flex:none;width:46px;display:flex;justify-content:center">${mono(NAV.habitat,3)}</span>
     <div class="grow"><div class="t">Bigger home</div><div class="small muted">Home ${habIndex(h)} · room for ${capacity(h)} · +${EXT_STEP} places</div></div>
     ${(h.ext||0)<EXT_PRICES.length?`<button class="btn g" id="buyExt" ${S.coins<EXT_PRICES[h.ext||0]?'disabled':''}>${coinSm()} ${fmtS(EXT_PRICES[h.ext||0])}</button>`:'<span class="rar" style="background:var(--mint)">MAXED</span>'}</div>
+  <div class="card fr"><span style="flex:none;width:46px;display:flex;justify-content:center">${blobImg('Sun','Baby',false,36)}</span>
+    <div class="grow"><div class="t">Lucky egg</div><div class="small muted">A kind you've found, with a 1 in 6 chance of a shiny. Needs a free incubator.</div></div>
+    <button class="btn dustbtn" id="buyLucky" ${S.incubators.some(x=>x===null)&&luckyKinds().length?'':'disabled'}>${dustSm(10)} ${LUCKY_PRICE}</button></div>
   <button class="btn wide" id="goHomes">HOMES &amp; THEMES</button>`;
   view.innerHTML=html;
+  const bl=document.getElementById('buyLucky'); if(bl) bl.onclick=()=>{ if(!buyGuard()) return; const free=S.incubators.indexOf(null), ks=luckyKinds(); if(free<0||!ks.length) return; if(!spendDust(LUCKY_PRICE)) return;
+    const [c,pt]=ks[Math.floor(Math.random()*ks.length)], du=hatchTime(c,pt); S.incubators[free]={colour:c,pattern:pt,readyAt:Date.now()+du,dur:du,parents:['a lucky','egg'],st:randStats(c,pt),trait:TRAIT_LIST[Math.floor(Math.random()*TRAIT_LIST.length)],lucky:true};
+    stat('lucky'); save(); toast('A lucky egg is warming in your incubator!','spark'); renderMarket(); };
   const be=document.getElementById('buyExt'); if(be) be.onclick=()=>{ if(!buyGuard()) return; const lv=h.ext||0, pr=EXT_PRICES[lv]; if(pr==null||S.coins<pr) return; S.coins-=pr; h.ext=lv+1; stat('homeExt'); save(); sfx('levelup'); toast(`Home ${habIndex(h)} now has room for ${capacity(h)} blobs!`,'spark'); renderMarket(); };
   view.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>{ if(!buyGuard()) return; const it=S.market.items[+el.dataset.buy]; if(it.sold||S.coins<it.price||HB().length>=capacity()) return;
     if(HB().length+pendingFor(S.cur,'blob')>=capacity()) return;
@@ -1712,11 +1754,11 @@ function renderMarket(){
 /* ---- dex ---- */
 function renderDex(){
   const found=dexCount(), total=COLOURS.length*PATTERNS.length;
-  let html=`<div class="cap" style="color:var(--mint)">${found} / ${total} FOUND</div>
+  let html=`<div class="row"><span class="cap" style="color:var(--mint)">${found} / ${total} FOUND</span><span class="cap" style="color:var(--gold)">${shinyCount()} SHINY</span></div>
   <div class="bar" style="flex:none;height:12px"><div style="width:${found/total*100}%"></div></div>
   <div class="fr" style="padding:6px"><div class="dex" style="grid-template-columns:72px repeat(${PATTERNS.length},minmax(0,1fr))"><span></span>${PATTERNS.map(p=>`<span class="lab">${p.toUpperCase()}</span>`).join('')}`;
   for(const c of COLOURS){ html+=`<span class="rl"><span class="chip" style="background:${SWATCH[c]}"></span>${c.toUpperCase()}</span>`;
-    for(const p of PATTERNS){ const f=!!S.dex[c+'|'+p]; html+=`<div class="cell ${f?'y':'n'}"><img src="${BLOBS[p+'|'+c]}" alt="${f?c+' '+p:'Undiscovered'}"></div>`; } }
+    for(const p of PATTERNS){ const f=!!S.dex[c+'|'+p]; html+=`<div class="cell ${f?'y':'n'}">${S.shinyDex&&S.shinyDex[c+'|'+p]?'<span class="shy"></span>':''}<img src="${BLOBS[p+'|'+c]}" alt="${f?c+' '+p:'Undiscovered'}"></div>`; } }
   const sf=SPECIAL_LIST.filter(specialFound).length;
   html+=`</div></div><div class="cap" style="margin-top:4px">ONE OF A KIND · ${sf}/${SPECIAL_LIST.length}</div>
   <div class="fr" style="padding:6px"><div class="dex" style="grid-template-columns:repeat(${SPECIAL_LIST.length},minmax(0,1fr))">${SPECIAL_LIST.map(sp=>{ const f=specialFound(sp);
@@ -1781,6 +1823,12 @@ const BADGES=[
   B('feed100','Care','Head Chef','Feed blobs 100 times','food',100,()=>S.stats.feeds||0,250),
   B('wash1','Care','Bath Time','Wash a blob','soap',1,()=>S.stats.washes||0,20),
   B('wash50','Care','Squeaky Clean','Wash blobs 50 times','soap',50,()=>S.stats.washes||0,250),
+  B('shiny1','Rare','Glimmer','Hatch a shiny blob','spark',1,()=>S.stats.shiny||0,300),
+  B('shiny10','Rare','Shine Collector','Find 10 kinds of shiny blob','spark',10,()=>shinyCount(),2000),
+  B('supernova','Fun','Supernova','Win the Supernova Sprint','coin',1,()=>raceInfo().wins.supernova||0,1500),
+  B('cosmos','Rare','Cosmos Crown','Win the Cosmos Crown','coin',1,()=>raceInfo().wins.cosmos||0,5000),
+  B('says10','Fun','Good Listener','Reach round 10 in Blob Says','spark',10,()=>(S.mg&&S.mg.says&&S.mg.says.best)||0,400),
+  B('golddig','Fun','Gold Digger','Dig up a golden coin in Treasure Dig','coin',1,()=>S.stats.goldDig||0,300),
   B('pet1','Care','Cuddles','Give a blob some attention','heart',1,()=>S.stats.pets||0,20),
   B('pet100','Care','Best Friend','Give 100 cuddles','heart',100,()=>S.stats.pets||0,250),
   B('grow1','Care','All Grown Up','Raise a baby to a grown blob','milk',1,()=>S.stats.grown||0,60),
@@ -1964,10 +2012,80 @@ function deliveryTick(){ const now=Date.now(); for(const d of [...deliveries()])
 const rushCost=d=>dustFor(d.at-Date.now(),10*MIN);
 /* ---- mini games: add new games to this list and they appear in the Mini Games menu ---- */
 const MINIGAMES=[
-  {id:'races',name:'Blob Races',blurb:'Race your fastest blobs in four leagues. Tap CHEER for a boost.',icon:()=>blobImg('Sky','Tiger',true,48),open:()=>openRaces(),stat:()=>{ const w=Object.values(raceInfo().wins).reduce((a,b)=>a+b,0); return w?`${w} win${w>1?'s':''}`:''; }},
+  {id:'races',name:'Blob Races',blurb:'Race your fastest blobs in six leagues. Tap CHEER for a boost.',icon:()=>blobImg('Sky','Tiger',true,48),open:()=>openRaces(),stat:()=>{ const w=Object.values(raceInfo().wins).reduce((a,b)=>a+b,0); return w?`${w} win${w>1?'s':''}`:''; }},
 ];
 MINIGAMES.push({id:'tower',name:'Bounce Tower',blurb:'Tap to jump from platform to platform and climb as high as you can.',icon:()=>blobImg('Lime','Polka',true,48),open:()=>openTower(),stat:()=>S.tower&&S.tower.best?`Best: level ${S.tower.best}`:''});
-const MINIGAMES_SOON=['Blob Says','Treasure Dig'];
+MINIGAMES.push({id:'says',name:'Blob Says',blurb:'Your blobs squeak a tune. Tap it back in the same order. How long can you keep up?',icon:()=>blobImg('Sky','Plain',true,48),open:()=>openSays(),stat:()=>{ const s=S.mg&&S.mg.says; return s&&s.best?`Best: ${s.best} round${s.best>1?'s':''}`:''; }});
+MINIGAMES.push({id:'dig',name:'Treasure Dig',blurb:'Dig up the jungle floor for buried coins and Stardust. Numbers point the way.',icon:()=>blobImg('Sun','Polka',true,48),open:()=>openDig(),stat:()=>{ const s=S.mg&&S.mg.dig; return s&&s.best?`Best haul: ${fmt(s.best)} coins`:''; }});
+const MINIGAMES_SOON=[];
+/* ---- shared bits for the small mini-games: a best score, a rest after each play (skip it for 1 Stardust), a full-screen board ---- */
+function mgState(id){ if(!S.mg||typeof S.mg!=='object') S.mg={}; return S.mg[id]||(S.mg[id]={best:0,at:0,plays:0}); }
+function mgRest(id){ return Math.max(0,(mgState(id).at||0)+TIMING.gameRest-Date.now()); }
+function mgIntro(id,title,rules,bestLabel,start){ sfx('ui'); closeDock(); const st=mgState(id), rest=mgRest(id);
+  const d=sheet(`<div class="row"><h1>${title}</h1><span style="display:flex;gap:6px"><button class="btn" id="back" style="min-height:40px;font-size:8px">GAMES</button><button class="btn xbtn" id="x" aria-label="Close">X</button></span></div>
+    <div class="muted small">${rules}</div>
+    <div class="fr inset row" style="padding:6px 10px"><span class="cap">YOUR BEST</span><span class="num gold">${bestLabel(st.best||0)}</span></div>
+    ${rest>0?`<div class="small muted" style="text-align:center">Your blobs are resting · ${fmtTime(rest)}</div><button class="btn dustbtn wide" id="go">PLAY NOW ${dustSm(10)} 1</button>`:'<button class="btn p wide" id="go">PLAY</button>'}`);
+  d.querySelector('#x').onclick=closeSheet; d.querySelector('#back').onclick=openGames;
+  d.querySelector('#go').onclick=()=>{ if(!buyGuard()) return; if(mgRest(id)>0&&!spendDust(1)) return; st.plays=(st.plays||0)+1; st.at=Date.now(); save(); closeSheet(); start(); }; }
+function mgOverlay(title,body){ const ov=document.createElement('div'); ov.className='racefs mgfs';
+  ov.innerHTML=`<div class="rtop fr alt"><div><div class="rl">${title}</div><div class="rp" id="mgScore">0</div></div><button class="btn xbtn" id="mgX" aria-label="Stop">X</button></div><div class="mgbody">${body}</div><div class="rres" id="mgOut" hidden></div>`;
+  document.getElementById('app').appendChild(ov); return ov; }
+function mgFinish(ov,html){ const out=ov.querySelector('#mgOut'); out.hidden=false;
+  out.innerHTML=`<div class="fr alt" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;min-width:240px;text-align:center">${html}<button class="btn p wide" id="mgOk">COLLECT</button></div>`;
+  out.querySelector('#mgOk').onclick=()=>{ ov.remove(); save(); header(); checkBadges(); }; }
+const mgPrize=(coins,dust)=>`<div class="row" style="gap:8px;justify-content:center;font-family:var(--px);font-size:12px">${coinSm()} +${fmt(coins)}${dust?` <span style="width:8px"></span>${dustSm(10)} +${dust}`:''}</div>`;
+
+/* ---- Blob Says: watch four blobs squeak a tune, then tap it back. One more note each round ---- */
+const SAYS_PADS=[['Cherry',262],['Sky',330],['Sun',392],['Lime',523]];
+const openSays=()=>mgIntro('says','Blob Says','Your blobs squeak a tune. Tap them back in the same order. Each round adds one more note. Every round earns 6 coins, and every 8 rounds earns 1 Stardust.',n=>`${n} ROUND${n===1?'':'S'}`,runSays);
+function runSays(){
+  const ov=mgOverlay('BLOB SAYS',`<div class="says">${SAYS_PADS.map(([c],i)=>`<button class="sayp" data-i="${i}" style="--c:${SWATCH[c]}" aria-label="${c} blob">${blobImg(c,'Plain',true,72)}</button>`).join('')}</div><div class="small muted" id="sayHint" style="text-align:center;margin-top:16px;min-height:2.4em">Watch the blobs…</div>`);
+  const btns=[...ov.querySelectorAll('.sayp')], hint=ov.querySelector('#sayHint'), score=ov.querySelector('#mgScore'), timers=[];
+  let seq=[], pos=0, locked=true, round=0, over=false;
+  const later=(f,ms)=>timers.push(setTimeout(()=>{ if(!over) f(); },ms));
+  const flash=(i,ms)=>{ const b=btns[i]; b.classList.add('on'); tone(SAYS_PADS[i][1],SAYS_PADS[i][1]*1.01,Math.min(.35,ms/1000*.9),'triangle',.22); setTimeout(()=>b.classList.remove('on'),ms); };
+  const play=()=>{ locked=true; hint.textContent='Watch the blobs…'; const sp=Math.max(280,560-round*18);
+    seq.forEach((i,k)=>later(()=>flash(i,sp*.75),650+k*sp)); later(()=>{ locked=false; pos=0; hint.textContent='Your turn! Tap them in the same order.'; },650+seq.length*sp); };
+  const next=()=>{ seq.push(Math.floor(Math.random()*SAYS_PADS.length)); play(); };
+  const end=()=>{ if(over) return; over=true; locked=true; timers.forEach(clearTimeout);
+    const st=mgState('says'), coins=round*6, dust=Math.floor(round/8), best=round>(st.best||0); if(best) st.best=round; S.coins+=coins; if(dust) S.dust=dustOf()+dust; stat('saysRounds',round); sfx(round?'levelup':'error');
+    setTimeout(()=>mgFinish(ov,`<div style="font-family:var(--px);font-size:15px">${round?`${round} ROUND${round>1?'S':''}!`:'OOPS!'}</div>${best&&round?'<div class="small" style="color:var(--mint)">New best!</div>':''}${mgPrize(coins,dust)}`),round?300:500); };
+  btns.forEach((b,i)=>b.onclick=()=>{ if(locked||over) return; flash(i,230);
+    if(i!==seq[pos]){ hint.textContent='Not quite!'; btns[seq[pos]].classList.add('want'); return end(); }
+    pos++; if(pos===seq.length){ round++; score.textContent=round; locked=true; hint.textContent=round%8===0?'Brilliant! +1 Stardust':['Nice!','Great!','Spot on!'][round%3]; later(next,750); } });
+  ov.querySelector('#mgX').onclick=()=>{ if(!over) end(); else ov.remove(); };
+  later(next,300);
+}
+
+/* ---- Treasure Dig: 8 digs on a 5x5 patch. Coins, Stardust and the odd golden coin are buried; rocks waste a dig.
+   An empty patch shows how many treasures touch it, so each dig points to the next ---- */
+const DIG_N=5, DIG_TRIES=10;
+const openDig=()=>mgIntro('dig','Treasure Dig',`Dig ${DIG_TRIES} patches of the jungle floor for buried coins and Stardust. An empty patch shows a number: how many treasures are right next to it. Rocks waste a dig.`,n=>`${fmt(n)} COINS`,runDig);
+function runDig(){
+  const N=DIG_N, cells=Array.from({length:N*N},()=>({k:'empty'}));
+  const put=(k,v)=>{ let i; do{ i=Math.floor(Math.random()*N*N); }while(cells[i].k!=='empty'); cells[i]={k,v}; };
+  [10,15,20,25,40].forEach(v=>put('coin',v)); put('dust',1); for(let i=0;i<4;i++) put('rock'); if(Math.random()<.12) put('gold',250);
+  const isT=c=>c.k==='coin'||c.k==='dust'||c.k==='gold';
+  const near=i=>{ const x=i%N, y=Math.floor(i/N); let n=0; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const X=x+dx, Y=y+dy; if(X>=0&&Y>=0&&X<N&&Y<N&&isT(cells[Y*N+X])) n++; } return n; };
+  const ov=mgOverlay('TREASURE DIG',`<div class="small muted" style="text-align:center;margin:0 16px 12px">Tap a patch to dig. Numbers show how many treasures touch that spot.</div>
+    <div class="dig">${cells.map((c,i)=>`<button class="digc" data-i="${i}" aria-label="Dig here"></button>`).join('')}</div>
+    <div class="row" style="justify-content:center;gap:12px;margin-top:14px"><span class="cap">DIGS LEFT</span><span class="num gold" id="digLeft">${DIG_TRIES}</span></div>`);
+  let left=DIG_TRIES, coins=0, dust=0, over=false;
+  const show=(el,c,missed)=>{ if(c.k==='coin'||c.k==='gold'){ el.innerHTML=`${iconImg('coin',2)}${missed?'':`<span>${c.v}</span>`}`; el.classList.add(c.k); }
+    else if(c.k==='dust'){ el.innerHTML=`${iconImg('spark',2)}${missed?'':`<span>+${c.v}</span>`}`; el.classList.add('gem'); }
+    else if(c.k==='rock'){ el.innerHTML='<i></i>'; el.classList.add('rock'); } };
+  const finish=()=>{ cells.forEach((c,i)=>{ if(!c.dug&&c.k!=='empty'){ const el=ov.querySelector(`[data-i="${i}"]`); el.classList.add('miss'); show(el,c,true); } });
+    setTimeout(()=>{ const st=mgState('dig'), best=coins>(st.best||0); if(best) st.best=coins; S.coins+=coins; if(dust) S.dust=dustOf()+dust; stat('digCoins',coins); sfx(coins||dust?'levelup':'error');
+      mgFinish(ov,`<div style="font-family:var(--px);font-size:15px">${coins||dust?'TREASURE!':'JUST DIRT…'}</div>${best&&coins?'<div class="small" style="color:var(--mint)">New best!</div>':''}${mgPrize(coins,dust)}`); },1100); };
+  ov.querySelectorAll('.digc').forEach(el=>el.onclick=()=>{ if(over) return; const i=+el.dataset.i, c=cells[i]; if(c.dug) return; c.dug=true; left--; el.classList.add('dug');
+    if(c.k==='coin'||c.k==='gold'){ coins+=c.v; sfx('coin'); if(c.k==='gold'){ stat('goldDig'); toast('A golden coin! +250','coin'); } }
+    else if(c.k==='dust'){ dust+=c.v; sfx('star'); } else if(c.k==='rock') sfx('bonk');
+    else { const n=near(i); el.innerHTML=n?`<span class="hint">${n}</span>`:''; sfx('pop'); }
+    show(el,c,false); ov.querySelector('#mgScore').textContent=fmt(coins); ov.querySelector('#digLeft').textContent=left;
+    if(left<=0||cells.every(x=>x.dug||!isT(x))){ over=true; setTimeout(finish,500); } });
+  ov.querySelector('#mgX').onclick=()=>{ if(!over){ over=true; finish(); } };
+}
 function openGames(){
   sfx('ui'); closeDock();
   const d=sheet(`<div class="row"><h1>Mini Games</h1><button class="btn xbtn" id="x" aria-label="Close">X</button></div>
@@ -2073,7 +2191,9 @@ const LEAGUES=[
   {id:'puddle',name:'Puddle Dash',fee:10,prizes:[45,22,12],rival:[14,32],need:null,blurb:'A splashy sprint for beginners.'},
   {id:'comet',name:'Comet Cup',fee:40,prizes:[170,85,40],rival:[32,50],need:'puddle',blurb:'Quicker rivals. Win a Puddle Dash to enter.'},
   {id:'nebula',name:'Nebula Classic',fee:120,prizes:[520,260,120],rival:[48,68],need:'comet',blurb:'Only well-bred blobs keep up here.'},
-  {id:'galaxy',name:'Galaxy Grand Prix',fee:350,prizes:[1600,750,350],rival:[64,88],need:'nebula',blurb:'The fastest blobs in the universe.'}];
+  {id:'galaxy',name:'Galaxy Grand Prix',fee:350,prizes:[1600,750,350],rival:[64,88],need:'nebula',blurb:'The fastest blobs in the universe.'},
+  {id:'supernova',name:'Supernova Sprint',fee:1500,prizes:[3200,1500],rival:[82,96],need:'galaxy',blurb:'Trained champions only. Win a Galaxy Grand Prix to enter.'},
+  {id:'cosmos',name:'Cosmos Crown',fee:4000,prizes:[7500,3500],rival:[92,99],need:'supernova',blurb:'The hardest race there is. Train your best blob right to the top.'}];
 const RACE_REST=TIMING.gameRest;
 function raceInfo(){ if(!S.race||typeof S.race!=='object') S.race={wins:{},runs:0}; if(!S.race.wins) S.race.wins={}; return S.race; }
 function leagueOpen(L){ return !L.need||(raceInfo().wins[L.need]||0)>0; }
@@ -2224,7 +2344,7 @@ function runRace(b,L){
   function finish(){
     const place=order.indexOf(me); const firstRace=!R.runs; const prize=(L.prizes[place]||0)||(firstRace?Math.max(10,L.prizes[2]||10):0);
     b.raceAt=Date.now(); setLvl(b,'fedAt',Math.max(0,foodLvl(b)-20)); setLvl(b,'funAt',Math.min(100,funLvl(b)+25));
-    R.runs=(R.runs||0)+1; if(place===0){ R.wins[L.id]=(R.wins[L.id]||0)+1; b.wins=(b.wins||0)+1; stat('raceWins'); const dd={nebula:1,galaxy:3}[L.id]; if(dd) S.dust=dustOf()+dd; }
+    R.runs=(R.runs||0)+1; if(place===0){ R.wins[L.id]=(R.wins[L.id]||0)+1; b.wins=(b.wins||0)+1; stat('raceWins'); const dd={nebula:1,galaxy:3,supernova:4,cosmos:8}[L.id]; if(dd) S.dust=dustOf()+dd; }
     S.coins+=prize; stat('races'); save(); updateLive();
     const ord=['1st','2nd','3rd','4th']; const out=ov.querySelector('#raceOut'); out.hidden=false; cheerBtn.hidden=true;
     out.innerHTML=`<div class="fr ${place===0?'goldf':'alt'}" style="padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;width:min(340px,100%)">
