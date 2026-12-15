@@ -374,6 +374,43 @@ button.fr,button.btn,.fr{background-color:transparent}
 .digc .hint{font-size:15px;color:#FFD9A0}
 .digc.miss{opacity:.5;border-style:dashed}
 .digc img{width:22px!important;height:22px!important}
+
+/* blob screen: full screen, messages sit on top and let taps through */
+.bscr{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;background:var(--bg);border:6px solid transparent;border-bottom:0;border-top:0;border-image-source:var(--f-panel2);border-image-slice:7 fill;border-image-width:14px;animation:up .18s steps(5);padding:calc(var(--st) + 8px) 10px 0}
+html.bopen .toast{top:calc(var(--st) + 6px);pointer-events:none}
+.bhead{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
+.bback{min-height:44px;font-size:9px;padding:2px 12px;flex:none}
+.bname{flex:1;min-width:0} .bname h1{font-size:20px;line-height:1.05;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btags{display:flex;gap:4px;flex:none}
+.bbody{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:2px 2px calc(var(--sb) + 18px);overscroll-behavior:contain}
+.bstage{width:100%;aspect-ratio:128/78;display:block;padding:0;flex:none}
+.blive{display:flex;flex-direction:column;gap:8px}
+.bcare{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bcare .btn{min-height:64px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-size:10px}
+.bcare .btn img{width:26px!important;height:26px!important}
+.btabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px;margin-top:6px}
+.btabs button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:var(--px);font-size:9px}
+.btabs button[aria-selected="true"]{background:var(--line);color:var(--text)}
+.btab{display:flex;flex-direction:column;gap:12px;min-height:150px}
+.bcard{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.bcard.row{flex-direction:row}
+.btrain{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.btrain .btn{min-height:58px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-size:8px;padding:2px}
+.bprice{display:flex;align-items:center;gap:3px}
+.btn.armed{border-image-source:var(--f-btnG)!important;color:#2E2000!important;animation:armPulse .6s ease-in-out infinite alternate}
+@keyframes armPulse{to{filter:brightness(1.15)}}
+.bmore{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bmore .btn{min-height:48px}
+.bsell{flex-direction:row;align-items:center;margin-top:18px}
+.bsell .btn{min-height:44px;padding:2px 16px;margin-left:auto}
+.bcare .btn img{image-rendering:pixelated}
+
+.bstagew{position:relative;flex:none}
+.bnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(7,10,20,.55);color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.bnav.l{left:8px} .bnav.r{right:8px}
+.bcount{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(7,10,20,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px;pointer-events:none}
+.bstage.inR{animation:inR .18s ease-out} .bstage.inL{animation:inL .18s ease-out}
+@keyframes inR{from{transform:translateX(14px);opacity:.4}} @keyframes inL{from{transform:translateX(-14px);opacity:.4}}
 </style>
 </head>
 <body>
@@ -1392,7 +1429,7 @@ function setTab(t){
   sfx('ui');
   if(t==='homes'){ openHomes(); return; }
   if(t===tab&&t!=='habitat') t='habitat';
-  tab=t; closeDock(); document.querySelectorAll('.actionbar [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
+  tab=t; closeDock(); closeBlob(); document.querySelectorAll('.actionbar [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
   render(); view.scrollTop=0;
 }
 document.querySelectorAll('.actionbar [data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
@@ -1490,7 +1527,7 @@ function updateLive(){
   if(tab==='merge'){ document.querySelectorAll('[data-inc]').forEach(el=>{ const x=S.incubators[+el.dataset.inc]; if(!x) return; if(now<x.readyAt){ el.querySelector('.tm').textContent=fmtTime(x.readyAt-now); el.querySelector('.bar>div').style.width=Math.min(100,(1-(x.readyAt-now)/MERGE_MS)*100)+'%'; } else if(!el.dataset.ready) renderMerge(); }); }
   if(tab==='market'){ for(const d of deliveries()){ const r=document.querySelector(`[data-del="${d.id}"] .tm`); if(r) r.textContent=fmtTime(d.at-now); }
     const el=document.getElementById('restock'); if(el&&S.market) el.textContent='NEW STOCK IN '+fmtTime(S.market.refreshAt-now).toUpperCase(); }
-  if(openBlobId) fillBlobLive();
+  if(blobScrId) fillBlobLive();
   if(dockId) fillDock();
 }
 
@@ -1515,67 +1552,135 @@ function fillDock(){
 let openBlobId=null, miniRaf=0;
 function closeSheet(){ const s=document.querySelector('.scrim'); if(s) s.remove(); openBlobId=null; cancelAnimationFrame(miniRaf); const app=document.getElementById('app'); app.scrollTop=0; app.scrollLeft=0; }
 function sheet(html){ closeSheet(); const d=document.createElement('div'); d.className='scrim'; d.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="handle"></div>${html}</div>`; d.addEventListener('click',e=>{ if(e.target===d) closeSheet(); }); document.getElementById('app').appendChild(d); return d; }
+let stageFx=null; // set while a blob screen is open: stageFx('feed'|'wash'|'pet')
 function miniStage(canvas,b){
-  const W=180,Hh=76, dpr=window.devicePixelRatio||1; const css=canvas.clientWidth||340; const k=Math.max(1,Math.floor(css*dpr/W));
+  const W=128,Hh=78, X0=26, dpr=window.devicePixelRatio||1; const css=canvas.clientWidth||340; const k=Math.max(1,Math.floor(css*dpr/W));
   canvas.width=W*k; canvas.height=Hh*k; const x=canvas.getContext('2d');
-  const h=habOf(b)||curHab(); const sc=SCENES[h.theme]; const bg=getImg(sc.bg); const t0=performance.now(); const sy=sc.walk[1]-26;
-  let blinkAt=t0+1500;
-  function loop(now){ if(!canvas.isConnected) return; x.setTransform(k,0,0,k,0,0); x.imageSmoothingEnabled=false; x.clearRect(0,0,W,Hh);
-    if(bg.complete) x.drawImage(bg,0,sy,W,Hh,0,0,W,Hh);
-    for(const p of sc.props){ const im=getImg(p.src); if(im.complete&&p.base<sy+64) x.drawImage(im,p.x,p.y-sy); }
-    if(now>blinkAt+130) blinkAt=now+2500+Math.random()*3000; const closed=now>blinkAt;
+  const h=habOf(b)||curHab(); const sc=SCENES[h.theme]; const bg=getImg(sc.bg); const t0=performance.now(); const sy=Math.max(0,sc.walk[1]-12);
+  let blinkAt=t0+1500; const fxs=[]; const gy=68, cx=W/2;
+  stageFx=k2=>{ fxs.push({k:k2,t:performance.now(),seed:Math.random()*1000}); if(fxs.length>6) fxs.shift(); };
+  const P=(px_,py_,c)=>{ x.fillStyle=c; x.fillRect(Math.round(px_),Math.round(py_),1,1); };
+  const heart=(hx,hy,c)=>{ for(const [dx,dy] of [[1,0],[3,0],[0,1],[1,1],[2,1],[3,1],[4,1],[0,2],[1,2],[2,2],[3,2],[4,2],[1,3],[2,3],[3,3],[2,4]]) P(hx+dx,hy+dy,c); };
+  function loop(now){ if(!canvas.isConnected){ stageFx=null; return; } x.setTransform(k,0,0,k,0,0); x.imageSmoothingEnabled=false; x.clearRect(0,0,W,Hh);
+    if(bg.complete) x.drawImage(bg,X0,sy,W,Hh,0,0,W,Hh);
+    for(const p of sc.props){ const im=getImg(p.src); if(im.complete&&p.base<sy+gy) x.drawImage(im,p.x-X0,p.y-sy); }
+    if(now>blinkAt+130) blinkAt=now+2500+Math.random()*3000;
+    // what the care effects do to the body: chewing squash, a happy hop, a clean shine
+    let sqx=1, sqy=1, hop=0, shine=0, closed=now>blinkAt;
+    for(const f of fxs){ const e=now-f.t;
+      if(f.k==='feed'&&e>450&&e<1250){ const c=Math.sin((e-450)/800*Math.PI*4); sqx=1+Math.max(0,c)*.08; sqy=1-Math.max(0,c)*.09; closed=c>.3; }
+      if(f.k==='pet'&&e<900){ hop=Math.max(hop,Math.sin(e/450*Math.PI)*5*(e<450?1:.5)); closed=true; }
+      if(f.k==='wash'&&e>900&&e<1600) shine=1-Math.abs((e-1250)/350); }
     const key=(b.adult?b.pattern:'Baby')+'|'+b.colour+(closed?'|z':''); let im=tinted(BLOBS[key],h.theme)||getImg(BLOBS[key]);
     if(im&&im.getContext&&cleanLvl(b)<50) im=dirty(im,cleanLvl(b)<25?2:1,key+h.theme);
     const iw=im&&im.width||32, ih=im&&im.height||32;
-    const ph=((now-t0)%1700)/1700; let w=iw,hh=ih; if(ph>.55&&ph<.85){ w=Math.round(iw*33/32*k)/k; hh=Math.round(ih*31/32*k)/k; }
-    const gy=64, sw=b.adult?22:15;
-    x.fillStyle='rgba(8,6,24,.30)'; x.fillRect(W/2-sw/2+2,gy-2,sw-4,3); x.fillRect(W/2-sw/2,gy-1,sw,1);
-    if(im&&im.width) x.drawImage(im,Math.round((W/2-w/2)*k)/k,Math.round((gy-(b.adult?FOOT+(ih-32):BFOOT)*hh/ih)*k)/k,w,hh);
-    for(const p of sc.props){ const pi=getImg(p.src); if(pi.complete&&p.base>=sy+64) x.drawImage(pi,p.x,p.y-sy); }
+    const ph=((now-t0)%1700)/1700; let w=iw,hh=ih; if(ph>.55&&ph<.85&&sqx===1){ w=Math.round(iw*33/32*k)/k; hh=Math.round(ih*31/32*k)/k; }
+    w=w*sqx; hh=hh*sqy; const sw=b.adult?22:15;
+    x.fillStyle='rgba(8,6,24,.30)'; const ss=1-hop/14; x.fillRect(cx-sw*ss/2+2,gy-2,sw*ss-4,3); x.fillRect(cx-sw*ss/2,gy-1,sw*ss,1);
+    const by=gy-(b.adult?FOOT+(ih-32):BFOOT)*hh/ih-hop;
+    if(im&&im.width) x.drawImage(im,Math.round((cx-w/2)*k)/k,Math.round(by*k)/k,w,hh);
+    if(shine>0){ x.globalAlpha=shine*.5; x.fillStyle='#fff'; x.fillRect(Math.round(cx-w/2+3),Math.round(by+4),2,5); x.fillRect(Math.round(cx-w/2+5),Math.round(by+3),3,2); x.globalAlpha=1; }
+    for(const p of sc.props){ const pi=getImg(p.src); if(pi.complete&&p.base>=sy+gy) x.drawImage(pi,p.x-X0,p.y-sy); }
+    // the effects themselves
+    const top=by+4;
+    for(let i=fxs.length-1;i>=0;i--){ const f=fxs[i], e=now-f.t;
+      if(f.k==='feed'){ if(e>1700){ fxs.splice(i,1); continue; }
+        const food=b.adult?ICN.food:ICN.milk;
+        if(e<480&&food){ const u=e/480, fy=-14+(top+6+14)*u*u; x.drawImage(food,Math.round(cx-food.width/2),Math.round(fy),food.width,food.height); }
+        if(e>=430){ const u=Math.min(1,(e-430)/700); for(let j=0;j<8;j++){ const a=(j/8)*Math.PI*2+f.seed, r=4+u*13, qx=Math.round(cx+Math.cos(a)*r), qy=Math.round(top+8+Math.sin(a)*r*.6+u*u*9), c=['#E85D75','#FFB84D','#8BE07A','#F6E7C1'][j%4]; if(u<.85){ x.fillStyle=c; x.fillRect(qx,qy,2,2); } else P(qx,qy,c); } } }
+      else if(f.k==='wash'){ if(e>1900){ fxs.splice(i,1); continue; }
+        for(let j=0;j<11;j++){ const d0=j*90, u=(e-d0)/1100; if(u<0||u>1) continue; const sxj=cx-13+((j*37+f.seed)%27), syj=gy-4-u*44, r=1+(j%3);
+          x.strokeStyle=`rgba(220,245,255,${.9-u*.6})`; x.lineWidth=1; x.beginPath(); x.arc(Math.round(sxj+Math.sin(u*6+j)*2)+.5,Math.round(syj)+.5,r,0,6.283); x.stroke(); P(sxj+Math.sin(u*6+j)*2-r*.4,syj-r*.4,'rgba(255,255,255,.9)'); }
+        if(e>1200){ const u=(e-1200)/700; for(let j=0;j<3;j++){ const sxj=cx-12+j*12+(j===1?0:2), syj=top-2+(j%2)*8; const c=`rgba(255,246,176,${1-u})`; P(sxj,syj,c); P(sxj-1,syj,c); P(sxj+1,syj,c); P(sxj,syj-1,c); P(sxj,syj+1,c); } } }
+      else if(f.k==='pet'){ if(e>1600){ fxs.splice(i,1); continue; }
+        for(let j=0;j<3;j++){ const u=(e-j*220)/1100; if(u<0||u>1) continue; heart(cx-10+j*8+Math.sin(u*5+j)*2,top-4-u*26,u>.7?'rgba(255,107,157,.55)':'#FF6B9D'); } } }
     miniRaf=requestAnimationFrame(loop); }
   miniRaf=requestAnimationFrame(loop);
 }
-function openBlob(id){
-  const b=S.blobs.find(x=>x.id===id); if(!b) return;
-  const d=sheet(`<div class="row"><div><h1>${esc(b.name.toUpperCase())}</h1><div class="muted">${b.adult?`${kindName(b.colour,b.pattern)}`:`Baby ${b.colour} · pattern unknown`}</div></div>
-     <span style="display:flex;gap:4px;align-items:center">${b.shiny?'<span class="rar shinytag">SHINY</span>':''}${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</span></div>
-    <canvas id="mini" class="fr inset" style="width:100%;aspect-ratio:180/76;display:block;padding:0" aria-hidden="true"></canvas>
-    <div id="sheetLive" style="display:flex;flex-direction:column;gap:8px"></div>
-    ${b.adult?'':`<button class="btn dustbtn wide" id="bGrow">GROW UP NOW · ${dustSm(10)} ${dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN)}</button>`}
-    <div class="grid3"><button class="btn" id="bFeed">FEED</button><button class="btn" id="bWash">WASH</button><button class="btn" id="bPet">PET</button></div>
-    <div class="fr inset row" style="padding:6px 8px;justify-content:flex-start;gap:10px"><span class="rar" style="background:#BDF4FF">${traitOf(b).toUpperCase()}</span><span class="small grow">${TRAITS[traitOf(b)].blurb}</span><button class="btn dustbtn" id="bTrait" style="min-height:40px;font-size:8px;padding:2px 8px" title="Change personality">CHANGE ${dustSm(10)} 10</button></div>
-    <div class="fr inset" style="padding:6px 8px;display:flex;flex-direction:column;gap:4px">${statBars(statsOf(b))}${b.wins?`<div class="small" style="color:var(--gold);text-align:center">${b.wins} race win${b.wins>1?'s':''}</div>`:''}${b.adult?trainHtml(b):'<div class="small muted" style="text-align:center">Babies can race once they grow up.</div>'}</div>
-    <div class="grid3"><button class="btn" id="bMerge" ${b.adult?'':'disabled'}>MERGE</button><button class="btn" id="bMove" ${S.habitats.length>1?'':'disabled'}>MOVE</button>${isSpecial(b.pattern)?'<button class="btn" disabled title="One of a kind blobs are yours forever">KEEPER</button>':'<button class="btn g" id="bSell">SELL</button>'}</div>
-    <button class="btn" id="bRename" style="min-height:40px">RENAME</button>`);
-  openBlobId=id; miniStage(d.querySelector('#mini'),b); fillBlobLive();
-  d.querySelector('#bFeed').onclick=()=>{ feed(id); fillBlobLive(); };
-  d.querySelector('#bWash').onclick=()=>{ wash(id); fillBlobLive(); };
-  d.querySelector('#bPet').onclick=()=>{ if(b.hab===S.cur) pet(b,actorFor(b)); else { setLvl(b,'funAt',funLvl(b)+8); sfx('pet'); } fillBlobLive(); };
-  d.querySelector('#bMerge').onclick=()=>{ closeSheet(); mergePick=[id]; setTab('merge'); };
-  if(d.querySelector('#bSell')) d.querySelector('#bSell').onclick=()=>confirmSell(id);
-  if(d.querySelector('#bGrow')) d.querySelector('#bGrow').onclick=()=>{ if(!buyGuard()) return; const n=dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN); if(b.adult||!spendDust(n)) return; b.grown=growTarget(b); closeSheet(); stat('growNow'); tick(); };
-  d.querySelector('#bRename').onclick=()=>rename(id);
-  d.querySelectorAll('[data-train]').forEach(el=>el.onclick=()=>trainBlob(b,el.dataset.train));
-  if(d.querySelector('#bRest')) d.querySelector('#bRest').onclick=()=>{ if(!buyGuard()||!spendDust(1)) return; b.trainAt=0; save(); openBlob(id); };
-  d.querySelector('#bTrait').onclick=()=>{ if(!buyGuard()) return; if(!spendDust(10)) return; const old=traitOf(b), opts=TRAIT_LIST.filter(k=>k!==old); b.trait=opts[Math.floor(Math.random()*opts.length)]; stat('traitSwaps'); save(); sfx('star'); openBlob(id); toast(`${b.name} is now ${b.trait}!`,{c:b.colour,p:b.pattern}); };
-  d.querySelector('#bMove').onclick=()=>moveBlob(id);
+// The blob screen: full screen over the game. Care first; everything else sits in tabs, so spending
+// (training, personality) and selling never share a screen, and anything that costs asks for a second tap.
+let blobScrId=null, bTabSel='about';
+function closeBlob(){ const s=document.getElementById('bscr'); if(s) s.remove(); blobScrId=null; stageFx=null; cancelAnimationFrame(miniRaf); document.documentElement.classList.remove('bopen'); }
+function armTap(el,label,run){ // first tap shows what it will cost; a second tap (not a double-tap) does it
+  const now=Date.now();
+  if(el.dataset.armed){ if(now-(+el.dataset.armed)<380) return; delete el.dataset.armed; clearTimeout(el._t); el.classList.remove('armed'); run(); return; }
+  document.querySelectorAll('#bscr [data-armed]').forEach(o=>{ delete o.dataset.armed; o.classList.remove('armed'); if(o._orig!=null) o.innerHTML=o._orig; });
+  el._orig=el.innerHTML; el.dataset.armed=now; el.classList.add('armed'); el.innerHTML=label; sfx('ui');
+  el._t=setTimeout(()=>{ if(el.isConnected&&el.dataset.armed){ delete el.dataset.armed; el.classList.remove('armed'); el.innerHTML=el._orig; } },3200); }
+function openBlob(id,tabName){
+  const b=S.blobs.find(x=>x.id===id); if(!b) return; closeSheet(); if(tabName) bTabSel=tabName;
+  let el=document.getElementById('bscr'); const fresh=!el||blobScrId!==id;
+  if(!el){ el=document.createElement('div'); el.id='bscr'; el.className='bscr'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.getElementById('app').appendChild(el); }
+  blobScrId=id; openBlobId=id; document.documentElement.classList.add('bopen'); cancelAnimationFrame(miniRaf);
+  const h=habOf(b), sibs=h?HB(h):[b];
+  el.innerHTML=`<div class="bhead"><button class="btn bback" id="bX" aria-label="Back to your home">‹ BACK</button>
+      <div class="bname"><h1>${esc(b.name.toUpperCase())}</h1><div class="muted small">${b.adult?kindName(b.colour,b.pattern):`Baby ${b.colour} · pattern unknown`}</div></div>
+      <div class="btags">${b.shiny?'<span class="rar shinytag">SHINY</span>':''}${b.adult?rarity(b.colour,b.pattern):'<span class="rar" style="background:#ABA5D6">BABY</span>'}</div></div>
+    <div class="bbody">
+      <div class="bstagew"><canvas id="mini" class="fr inset bstage" aria-hidden="true"></canvas>
+        ${sibs.length>1?`<button class="bnav l" id="bPrev" aria-label="Previous blob">‹</button><button class="bnav r" id="bNext" aria-label="Next blob">›</button><span class="bcount">${sibs.indexOf(b)+1} / ${sibs.length}</span>`:''}</div>
+      <div id="sheetLive" class="blive"></div>
+      ${b.adult?'':`<button class="btn dustbtn wide" id="bGrow">GROW UP NOW · ${dustSm(10)} ${dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN)}</button>`}
+      <div class="bcare"><button class="btn" id="bFeed">${b.adult?iconImg('food',2):`<img src="${ITEMS.milk.src}" alt="">`}<span>FEED</span></button><button class="btn" id="bWash"><img src="${ITEMS.soap.src}" alt=""><span>WASH</span></button><button class="btn" id="bPet">${iconImg('heart',2)}<span>PET</span></button></div>
+      <div class="btabs" role="tablist">${[['about','ABOUT'],['train','TRAIN'],['more','MORE']].map(([k,n])=>`<button role="tab" data-bt="${k}" aria-selected="${bTabSel===k}">${n}</button>`).join('')}</div>
+      <div id="bTab" class="btab"></div>
+    </div>`;
+  el.querySelector('#bX').onclick=()=>{ sfx('ui'); closeBlob(); };
+  miniStage(el.querySelector('#mini'),b); fillBlobLive();
+  // flick through the other blobs in this home: arrows, or swipe across the scene
+  const go=dir=>{ if(sibs.length<2) return; const i=sibs.indexOf(b), nb=sibs[(i+dir+sibs.length)%sibs.length]; sfx('ui'); openBlob(nb.id); el.querySelector('.bstage')?.classList.add(dir>0?'inR':'inL'); };
+  if(el.querySelector('#bPrev')){ el.querySelector('#bPrev').onclick=()=>go(-1); el.querySelector('#bNext').onclick=()=>go(1);
+    const st=el.querySelector('.bstagew'); let sx=null, sy0=0;
+    st.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy0=e.touches[0].clientY; },{passive:true});
+    st.addEventListener('touchend',e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy0; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) go(dx<0?1:-1); },{passive:true}); }
+  const care=(k,fn)=>{ const before=k==='feed'?foodLvl(b):k==='wash'?cleanLvl(b):funLvl(b); fn(); const after=k==='feed'?foodLvl(b):k==='wash'?cleanLvl(b):funLvl(b); if(after>before+.5&&stageFx) stageFx(k); fillBlobLive(); };
+  el.querySelector('#bFeed').onclick=()=>care('feed',()=>feed(id));
+  el.querySelector('#bWash').onclick=()=>care('wash',()=>wash(id));
+  el.querySelector('#bPet').onclick=()=>care('pet',()=>{ if(b.hab===S.cur) pet(b,actorFor(b)); else { setLvl(b,'funAt',funLvl(b)+8); sfx('pet'); } });
+  if(el.querySelector('#bGrow')) el.querySelector('#bGrow').onclick=e=>{ const n=dustFor((growTarget(b)-b.grown)/growRate(b),15*MIN);
+    armTap(e.currentTarget,`TAP AGAIN TO SPEND ${dustSm(10)} ${n}`,()=>{ if(!buyGuard()) return; if(b.adult||!spendDust(n)) return; b.grown=growTarget(b); stat('growNow'); tick(); openBlob(id); }); };
+  el.querySelectorAll('[data-bt]').forEach(t=>t.onclick=()=>{ bTabSel=t.dataset.bt; sfx('ui'); el.querySelectorAll('[data-bt]').forEach(o=>o.setAttribute('aria-selected',o===t)); fillBlobTab(b); });
+  fillBlobTab(b);
+  if(fresh) el.querySelector('.bbody').scrollTop=0;
+}
+function fillBlobTab(b){
+  const box=document.getElementById('bTab'); if(!box) return; const id=b.id;
+  if(bTabSel==='about'){
+    box.innerHTML=`<div class="fr inset bcard"><div class="row" style="justify-content:flex-start;gap:10px"><span class="rar" style="background:#BDF4FF">${traitOf(b).toUpperCase()}</span><span class="small grow">${TRAITS[traitOf(b)].blurb}</span></div>
+        <button class="btn dustbtn" id="bTrait">CHANGE PERSONALITY · ${dustSm(10)} 10</button></div>
+      ${isSpecial(b.pattern)?`<div class="fr inset bcard" style="color:#BDF4FF">One of a kind. This blob can't be sold. It's yours forever.</div>`:`<div class="fr inset bcard row"><span class="muted">Worth <span class="small">(better when fed, clean and happy)</span></span><span style="display:flex;align-items:center;gap:6px">${coinSm()}<span class="num gold" id="bWorth">${fmt(sellValue(b))}</span>${isWanted(b)?'<span class="rar" style="background:var(--gold)">×2</span>':''}</span></div>`}
+      ${b.wins?`<div class="small" style="color:var(--gold);text-align:center">${b.wins} race win${b.wins>1?'s':''}</div>`:''}`;
+    box.querySelector('#bTrait').onclick=e=>armTap(e.currentTarget,`TAP AGAIN TO SPEND ${dustSm(10)} 10`,()=>{ if(!buyGuard()) return; if(!spendDust(10)) return; const old=traitOf(b), opts=TRAIT_LIST.filter(k=>k!==old); b.trait=opts[Math.floor(Math.random()*opts.length)]; stat('traitSwaps'); save(); sfx('star'); openBlob(id); toast(`${b.name} is now ${b.trait}!`,{c:b.colour,p:b.pattern}); });
+  } else if(bTabSel==='train'){
+    const st=statsOf(b), rest=(b.trainAt||0)+TRAIN_REST-Date.now();
+    box.innerHTML=`<div class="fr inset bcard">${statBars(st)}</div>
+      ${!b.adult?'<div class="small muted" style="text-align:center">Babies can train and race once they grow up.</div>'
+        :rest>0?`<div class="fr inset bcard" style="text-align:center"><div class="small muted">Resting after training · ${fmtTime(rest)}</div><button class="btn dustbtn" id="bRest">TRAIN AGAIN NOW · ${dustSm(10)} 1</button></div>`
+        :`<div class="cap">TRAIN · +${TRAIN_GAIN} TO ONE STAT · TAP TWICE TO PAY</div><div class="btrain">${STATS.map(([k,n,c])=>st[k]>=99?`<button class="btn" disabled>${n.toUpperCase()}<br>MAX</button>`
+          :`<button class="btn" data-train="${k}" ${S.coins<trainPrice(st[k])?'disabled':''}><span style="color:${c}">+${TRAIN_GAIN} ${n.toUpperCase()}</span><span class="bprice">${coinSm()} ${fmtS(trainPrice(st[k]))}</span></button>`).join('')}</div>`}`;
+    box.querySelectorAll('[data-train]').forEach(t=>t.onclick=()=>{ const k=t.dataset.train, pr=trainPrice(statsOf(b)[k]); armTap(t,`<span>TAP AGAIN</span><span class="bprice">${coinSm()} ${fmtS(pr)}</span>`,()=>{ bTabSel='train'; trainBlob(b,k); if(stageFx) stageFx('pet'); }); });
+    if(box.querySelector('#bRest')) box.querySelector('#bRest').onclick=e=>armTap(e.currentTarget,`TAP AGAIN TO SPEND ${dustSm(10)} 1`,()=>{ if(!buyGuard()||!spendDust(1)) return; b.trainAt=0; save(); openBlob(id,'train'); });
+  } else {
+    box.innerHTML=`<div class="bmore"><button class="btn" id="bMerge" ${b.adult?'':'disabled'}>MERGE</button><button class="btn" id="bMove" ${S.habitats.length>1?'':'disabled'}>MOVE</button><button class="btn" id="bRename">RENAME</button></div>
+      ${isSpecial(b.pattern)?'<div class="fr inset bcard small" style="color:#BDF4FF;text-align:center">One of a kind blobs are yours forever.</div>'
+        :`<div class="fr inset bcard bsell"><div class="grow"><div class="t">Sell ${esc(b.name)}</div><div class="small muted" style="display:flex;gap:6px;align-items:center">Worth ${coinSm()} <span class="num gold" id="bWorth">${fmt(sellValue(b))}</span></div></div><button class="btn g" id="bSell">SELL</button></div>`}`;
+    box.querySelector('#bMerge').onclick=()=>{ closeBlob(); mergePick=[id]; setTab('merge'); };
+    box.querySelector('#bMove').onclick=()=>moveBlob(id);
+    box.querySelector('#bRename').onclick=()=>rename(id);
+    if(box.querySelector('#bSell')) box.querySelector('#bSell').onclick=()=>confirmSell(id);
+  }
 }
 const TRAIN_REST=30*MIN, TRAIN_GAIN=2;
 const trainPrice=s=>Math.round((60+s*s*1.4)/10)*10;
-function trainHtml(b){ const st=statsOf(b), now=Date.now(), rest=(b.trainAt||0)+TRAIN_REST-now;
-  if(rest>0) return `<div class="row" style="gap:8px;margin-top:4px"><span class="small muted grow">Resting after training · ${fmtTime(rest)}</span><button class="btn dustbtn" id="bRest" style="min-height:40px;font-size:8px;padding:2px 8px">TRAIN NOW ${dustSm(10)} 1</button></div>`;
-  return `<div class="cap" style="margin-top:4px">TRAIN · +${TRAIN_GAIN} TO ONE STAT</div><div class="grid3">${STATS.map(([k,n,c])=>st[k]>=99?`<button class="btn" disabled style="min-height:44px;font-size:8px">${n} MAX</button>`:`<button class="btn" data-train="${k}" style="min-height:44px;font-size:8px;padding:2px;display:flex;flex-direction:column;gap:3px" ${S.coins<trainPrice(st[k])?'disabled':''}><span style="color:${c}">+${TRAIN_GAIN} ${k.toUpperCase()}</span><span style="display:flex;align-items:center;gap:3px">${coinSm()}${fmtS(trainPrice(st[k]))}</span></button>`).join('')}</div>`; }
 function trainBlob(b,k){ if(!buyGuard()||!b.adult) return; const st=statsOf(b); if(st[k]>=99||Date.now()-(b.trainAt||0)<TRAIN_REST) return; const pr=trainPrice(st[k]); if(S.coins<pr) return;
-  S.coins-=pr; st[k]=clampSt(st[k]+TRAIN_GAIN); b.trainAt=Date.now(); setLvl(b,'fedAt',Math.max(0,foodLvl(b)-15)); stat('trained'); save(); sfx('levelup'); openBlob(b.id);
+  S.coins-=pr; st[k]=clampSt(st[k]+TRAIN_GAIN); b.trainAt=Date.now(); setLvl(b,'fedAt',Math.max(0,foodLvl(b)-15)); stat('trained'); save(); sfx('levelup'); openBlob(b.id,'train');
   toast(`${b.name} trained hard! ${STATS.find(s=>s[0]===k)[1]} is now ${st[k]}.`,{c:b.colour,p:b.pattern}); }
 function fillBlobLive(){
-  const b=S.blobs.find(x=>x.id===openBlobId); const el=document.getElementById('sheetLive'); if(!b||!el) return;
-  const w=isWanted(b);
+  const b=S.blobs.find(x=>x.id===blobScrId); const el=document.getElementById('sheetLive'); if(!b||!el) return;
   const html=`${needBars(b,false)}
-    ${b.adult?'':`<div class="row" style="gap:6px"><span class="cap" style="width:16px;text-align:center">↑</span><div class="bar"><div style="width:${Math.round(b.grown/growTarget(b)*100)}%"></div></div><span class="num" style="font-size:8px;width:64px;text-align:right">${fmtTime((growTarget(b)-b.grown)/growRate(b))}</span></div>`}
-    ${isSpecial(b.pattern)?`<div class="fr inset" style="padding:6px 8px;color:#BDF4FF">One of a kind. This blob can't be sold. It's yours forever.</div>`:''}
-    <div class="row fr inset" style="padding:4px 8px;${isSpecial(b.pattern)?'display:none':''}"><span class="muted">Worth <span class="small">(better when fed, clean and happy)</span></span><span style="display:flex;align-items:center;gap:6px">${coinSm()}<span class="num gold">${fmt(sellValue(b))}</span>${w?'<span class="rar" style="background:var(--gold)">×2</span>':''}</span></div>`;
+    ${b.adult?'':`<div class="row" style="gap:6px"><span class="cap" style="width:16px;text-align:center">↑</span><div class="bar"><div style="width:${Math.round(b.grown/growTarget(b)*100)}%"></div></div><span class="num" style="font-size:8px;width:64px;text-align:right">${fmtTime((growTarget(b)-b.grown)/growRate(b))}</span></div>`}`;
   if(el.dataset.h!==html){ el.innerHTML=html; el.dataset.h=html; }
+  const w=document.getElementById('bWorth'); if(w){ const v=fmt(sellValue(b)); if(w.textContent!==v) w.textContent=v; }
 }
 function feed(id){
   const b=S.blobs.find(x=>x.id===id); if(!b) return;
@@ -1596,7 +1701,7 @@ function moveBlob(id){
     return `<div class="card fr"><div class="grow"><div class="t">Home ${habIndex(h)} · ${habName(h)}</div><div class="small muted">${HB(h).length}/${capacity(h)} blobs</div></div><button class="btn p" data-to="${h.id}" ${full?'disabled':''}>${full?'FULL':'MOVE'}</button></div>`; }).join('')}
     <button class="btn" id="back">BACK</button>`);
   d.querySelector('#back').onclick=()=>openBlob(id);
-  d.querySelectorAll('[data-to]').forEach(el=>el.onclick=()=>{ const h=S.habitats.find(z=>z.id===el.dataset.to); if(HB(h).length>=capacity(h)) return; freeFromToy(b); b.hab=h.id; b.fx=Math.random(); b.fy=Math.random(); delete actors[b.id]; save(); closeSheet(); sfx('ui'); toast(`${b.name} moved to Home ${habIndex(h)}.`,'heart'); updateLive(); });
+  d.querySelectorAll('[data-to]').forEach(el=>el.onclick=()=>{ const h=S.habitats.find(z=>z.id===el.dataset.to); if(HB(h).length>=capacity(h)) return; freeFromToy(b); b.hab=h.id; b.fx=Math.random(); b.fy=Math.random(); delete actors[b.id]; save(); if(blobScrId===b.id) openBlob(b.id); else closeSheet(); sfx('ui'); toast(`${b.name} moved to Home ${habIndex(h)}.`,'heart'); updateLive(); });
 }
 function confirmSell(id){
   const b=S.blobs.find(x=>x.id===id); if(!b||isSpecial(b.pattern)) return; const v=sellValue(b);
@@ -1609,7 +1714,7 @@ function confirmSell(id){
     const wanted=isWanted(b);
     if(b.hab===S.cur){ const a=actorFor(b); for(let i=0;i<7;i++) fx.push({k:'coin',x:a.x-5+(Math.random()-.5)*12,y:a.y-12,vx:(Math.random()-.5)*30,vy:-30-Math.random()*20,g:40,life:900}); }
     freeFromToy(b); S.coins+=v; S.sold++; S.blobs=S.blobs.filter(x=>x.id!==id); delete actors[id]; mergePick=mergePick.filter(x=>x!==id); if(wanted) S.wanted.until=0;
-    save(); closeSheet(); closeDock(); sfx('coin'); toast(`Sold ${b.name} for ${fmt(v)} coins${wanted?' to the collector!':''}`,'coin'); if(S.sold===1) toast('Tip: rare colours and patterns sell for far more. Merge blobs to find them!','spark'); ensureMarket(); updateLive();
+    save(); closeSheet(); closeBlob(); closeDock(); sfx('coin'); toast(`Sold ${b.name} for ${fmt(v)} coins${wanted?' to the collector!':''}`,'coin'); if(S.sold===1) toast('Tip: rare colours and patterns sell for far more. Merge blobs to find them!','spark'); ensureMarket(); updateLive();
   };
 }
 function rename(id){
@@ -1687,7 +1792,7 @@ function renderMerge(){
 }
 function collectBaby(i){
   const inc=S.incubators[i]; if(!inc||HB().length>=capacity()) return;
-  const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(Math.random()<(inc.lucky?LUCKY_SHINY:SHINY_RATE)){ b.shiny=true; stat('shiny'); setTimeout(()=>{ sfx('levelup'); toast(`${b.name} is SHINY! A rare sparkly blob, worth 3 times as much.`,'spark'); },1200); } if(inc.st&&inc.st.spark) setTimeout(()=>toast(`${b.name} was born with extra ${STATS.find(s=>s[0]===inc.st.spark)[1].toLowerCase()}!`,'spark'),600); if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
+  const b=makeBlob(inc.colour,inc.pattern,false,inc.st); b.growMs=(S.stats.grown||0)===0&&!S.blobs.some(x=>!x.adult)?TIMING.firstGrow:TIMING.grow; if(inc.trait&&TRAITS[inc.trait]) b.trait=inc.trait; stat('hatched'); if(Math.random()<(inc.lucky?LUCKY_SHINY:SHINY_RATE)){ b.shiny=true; stat('shiny'); setTimeout(()=>{ sfx('levelup'); toast(`${b.name} is SHINY! A rare sparkly blob, worth 3 times as much.`,'spark'); },1200); } if(inc.st&&inc.st.spark){ const sn=(STATS.find(s=>s[0]===inc.st.spark)||[0,'spark'])[1].toLowerCase(); setTimeout(()=>toast(`${b.name} was born with extra ${sn}!`,'spark'),600); } if(b.st) delete b.st.spark; b.fx=.5; b.fy=.55; b.cleanAt=b.funAt=Date.now(); S.blobs.push(b); S.incubators[i]=null; save();
   setTab('habitat'); const a=actorFor(b); a.pop=400; setTimeout(()=>burst(b.id,'spark',6),150); sfx('baby');
   toast(`Say hello to ${b.name}!`,{c:b.colour,p:'Baby'});
 }
