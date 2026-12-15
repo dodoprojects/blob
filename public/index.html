@@ -2155,8 +2155,7 @@ function landedHere(){ return deliveries().filter(d=>d.landed&&d.hab===S.cur); }
 function nextHere(){ const n=deliveries().filter(d=>!d.landed&&d.hab===S.cur).map(d=>d.at); return n.length?Math.min(...n):0; }
 function onPad(now){ return landedHere().filter(d=>!drones.some(dr=>dr.d===d&&(dr.t0==null||now-dr.t0<DROP))); } // boxes already set down
 function crateShown(now){ return onPad(now).length>0; }
-const STACK_UP=21; // art px a second box sits above the first
-function crateHit(px,py){ const p=SCENES[TH()].pad, n=onPad(performance.now()).length; return p&&n>0&&Math.abs(px-p[0])<15&&py>p[1]-20-(n>1?STACK_UP*ES:0)&&py<p[1]+8; }
+function crateHit(px,py){ const p=SCENES[TH()].pad; return p&&crateShown(performance.now())&&Math.abs(px-p[0])<15&&py>p[1]-20&&py<p[1]+8; }
 function openCrates(){ const ds=onPad(performance.now()); let got=0; for(const d of ds){ if(receive(d)) got++; else { const h=curHab(); toast(`No room for the ${deliveryLabel(d)} yet. Make space in this home, then tap the crate again.`,'heart'); } }
   if(got){ const p=SCENES[TH()].pad; for(let i=0;i<8;i++) fx.push({k:'spark',x:p[0]-3+(Math.random()-.5)*16,y:p[1]-16-Math.random()*6,vx:(Math.random()-.5)*20,vy:-16-Math.random()*16,life:800}); } render(); }
 const PIXF={'0':['###','#.#','#.#','#.#','###'],'1':['.#.','##.','.#.','.#.','###'],'2':['###','..#','###','#..','###'],'3':['###','..#','.##','..#','###'],'4':['#.#','#.#','###','..#','..#'],'5':['###','#..','###','..#','###'],
@@ -2171,18 +2170,18 @@ function drawPad(now){ const sc=SCENES[TH()]; if(!sc.ascreen) return; const [sx,
 const CLAW=19; // art rows from the top of the drone to where the box hangs
 function boxRest(){ const p=SCENES[TH()].pad, bi=getImg(MINI.box); return [p[0]-bi.width*ES/2, p[1]+4-bi.height*ES]; } // its base sits just inside the middle of the pad
 function drawCrate(now){ const bi=getImg(MINI.box); if(!bi.width) return; const n=onPad(now).length, [bx,by]=boxRest();
-  for(let i=0;i<Math.min(n,2);i++) ctx.drawImage(bi,snap(bx),snap(by-i*STACK_UP*ES),bi.width*ES,bi.height*ES); // a second box stacks on the first
-  if(n>2){ ctx.save(); ctx.scale(ES,ES); const X=Math.round((bx+bi.width*ES)/ES), Y=Math.round((by-STACK_UP*ES)/ES)-6; ctx.fillStyle='#14102A'; px(X-1,Y-1,5,7); ctx.fillStyle='#FFD23F'; const g=PIXF[String(Math.min(9,n))]; g.forEach((r,yy)=>[...r].forEach((ch,xx)=>{ if(ch==='#') px(X+xx,Y+yy); })); ctx.restore(); } }
+  ctx.drawImage(bi,snap(bx),snap(by),bi.width*ES,bi.height*ES); // one box; a number shows how many deliveries are inside
+  if(n>1){ ctx.save(); ctx.scale(ES,ES); const X=Math.round((bx+bi.width*ES)/ES), Y=Math.round(by/ES)-6; ctx.fillStyle='#14102A'; px(X-1,Y-1,5,7); ctx.fillStyle='#FFD23F'; const g=PIXF[String(Math.min(9,n))]; g.forEach((r,yy)=>[...r].forEach((ch,xx)=>{ if(ch==='#') px(X+xx,Y+yy); })); ctx.restore(); } }
 let puffs=[];
 const DRONE_GAP=350; let droneFree=0;
 function drawDrones(now){ const p=SCENES[TH()].pad; if(!p) return;
   drones=drones.filter(dr=>dr.d.hab===S.cur&&deliveries().includes(dr.d)&&(dr.t0==null||now-dr.t0<DRONE_T)); // off this home: its box just waits on that pad
-  if(!drones.some(dr=>dr.t0!=null)){ const nx=drones.find(dr=>dr.t0==null); if(nx&&now>=droneFree){ nx.t0=now; nx.lift=onPad(now).length?STACK_UP*ES:0; droneFree=now+DRONE_T+DRONE_GAP; sfx('hover'); } }
+  if(!drones.some(dr=>dr.t0!=null)){ const nx=drones.find(dr=>dr.t0==null); if(nx&&now>=droneFree){ nx.t0=now; droneFree=now+DRONE_T+DRONE_GAP; sfx('hover'); } }
   const di=getImg(MINI.droneEmpty), bi=getImg(MINI.box); if(!di.width||!bi.width) return; const [bx,boxY]=boxRest();
-  for(const dr of drones){ if(dr.t0==null) continue; const t=now-dr.t0, restY=boxY-(dr.lift||0)-CLAW*ES; // drone top when the box touches the pad
+  for(const dr of drones){ if(dr.t0==null) continue; const t=now-dr.t0, restY=boxY-CLAW*ES; // drone top when the box touches the pad
     let y=t<1200?-40+(restY+40)*(1-Math.pow(1-t/1200,2)):t<1800?restY:restY-(t-1800)/1100*(restY+60);
     if(t>=1800) y+=0; else if(t>=1200) y+=Math.round(Math.sin((t-1200)/90)); else y+=Math.round(Math.sin(t/90));
-    if(t>=DROP&&!dr.dropped){ dr.dropped=true; sfx('bonk'); for(let i=0;i<10;i++){ const a=i/10*Math.PI*2+Math.random()*.4; puffs.push({x:p[0]+Math.cos(a)*6,y:p[1]+1-(dr.lift||0)+Math.sin(a)*2,vx:Math.cos(a)*(14+Math.random()*10),vy:Math.sin(a)*4-2,r:1+Math.random()*1.5,t0:now}); } }
+    if(t>=DROP&&!dr.dropped){ dr.dropped=true; sfx('bonk'); for(let i=0;i<10;i++){ const a=i/10*Math.PI*2+Math.random()*.4; puffs.push({x:p[0]+Math.cos(a)*6,y:p[1]+1+Math.sin(a)*2,vx:Math.cos(a)*(14+Math.random()*10),vy:Math.sin(a)*4-2,r:1+Math.random()*1.5,t0:now}); } }
     if(t<DROP) ctx.drawImage(bi,snap(bx),snap(y+CLAW*ES),bi.width*ES,bi.height*ES);       // carried
     ctx.drawImage(di,snap(p[0]-di.width*ES/2),snap(y),di.width*ES,di.height*ES); }
   // dust puffs: little clumps of light pixels that spread and fade
