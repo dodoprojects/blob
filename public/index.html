@@ -738,7 +738,8 @@ const fmt=n=>Math.floor(n).toLocaleString('en-GB');
 const fmtS=n=>{ n=Math.floor(n); const a=Math.abs(n); return a<100000?fmt(n):a<999950?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M'; };
 function rarity(c,p){ const t=tier(c,p); return `<span class="rar" style="background:${TIER_COL[t]}">${TIER_NAME[t].toUpperCase()}</span>`; }
 function spr(c,p,adult){ return BLOBS[(adult?p:'Baby')+'|'+c]; }
-function blobImg(c,p,adult,size){ return `<img alt="" src="${spr(c,p,adult)}" width="${size}" height="${size}" style="display:block;object-fit:contain;object-position:50% 100%">`; }
+const TALL={Ghost:35/32}; // blobs drawn taller than the usual 32px frame (the ghost's tail)
+function blobImg(c,p,adult,size){ const r=adult&&TALL[p]||1, h=Math.round(size*r); return `<img alt="" src="${spr(c,p,adult)}" width="${size}" height="${h}" style="display:block;object-fit:fill;object-position:50% 0;${r>1?`margin-bottom:-${h-size}px;position:relative;z-index:1`:''}">`; }
 
 /* ================= image cache ================= */
 const IMG={};
@@ -1931,7 +1932,7 @@ function renderDex(){
   const sf=SPECIAL_LIST.filter(specialFound).length;
   html+=`</div></div><div class="cap" style="margin-top:4px">ONE OF A KIND · ${sf}/${SPECIAL_LIST.length}</div>
   <div class="fr" style="padding:6px"><div class="dex" style="grid-template-columns:repeat(${SPECIAL_LIST.length},minmax(0,1fr))">${SPECIAL_LIST.map(sp=>{ const f=specialFound(sp);
-    return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div class="cell ${f?'y':'n'}" style="position:relative;width:100%">${f?`<img src="${BLOBS[sp+'|Aqua']}" alt="${sp} blob">`:`<img src="${BLOBS['Plain|Aqua']}" alt="Mystery blob"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:12px;color:#BDF4FF">?</span>`}</div><span class="lab" style="font-size:8px">${f?sp.toUpperCase():'???'}</span></div>`; }).join('')}</div></div>
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div class="cell ${f?'y':'n'}" style="position:relative;width:100%;aspect-ratio:32/35;align-items:flex-start">${f?`<img src="${BLOBS[sp+'|Aqua']}" alt="${sp} blob" style="width:100%;height:auto;object-fit:fill">`:`<img src="${BLOBS['Plain|Aqua']}" alt="Mystery blob" style="width:100%;height:auto;object-fit:fill"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:12px;color:#BDF4FF">?</span>`}</div><span class="lab" style="font-size:6px;letter-spacing:0;white-space:nowrap">${f?sp.toUpperCase():'???'}</span></div>`; }).join('')}</div></div>
   <div class="small muted">One-of-a-kind blobs have a tiny chance of hatching from any merge. Nobody knows what they look like until they're found!</div>
   <div class="small muted">Columns go from least to most valuable pattern, and rows from common to rare colours. Mix colours in the Merge Lab to find new ones.</div>`;
   view.innerHTML=html; header();
@@ -2053,14 +2054,14 @@ function renderBadges(){
     html+=`</div>`; }
   view.innerHTML=html; header(); }
 /* ---- one-of-a-kind reveal ---- */
-const SPECIAL_BLURB={Diamond:'A flawless, sparkling gem of a blob.',Lava:'Hot stuff! Molten cracks glow across its rocky skin.',Bubble:'Light as air, with a rainbow shimmer.',Camo:'Now you see it, now you don\u2019t.',Candy:'Sweet, sprinkled and very snackable-looking.'};
+const SPECIAL_BLURB={Diamond:'A flawless, sparkling gem of a blob.',Lava:'Hot stuff! Molten cracks glow across its rocky skin.',Bubble:'Light as air, with a rainbow shimmer.',Camo:'Now you see it, now you don\u2019t.',Candy:'Sweet, sprinkled and very snackable-looking.',Ghost:'Boo! It drifts about, fading in and out of sight.',Moss:'A shaggy little patch of meadow, flowers and all.',Aurora:'The northern lights, glowing and shifting across its skin.'};
 function revealSpecial(b){
   document.querySelector('.reveal')?.remove(); closeDock();
   const d=document.createElement('div'); d.className='reveal'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','One of a kind blob found');
   const cols=['#FFD23F','#FF8FC8','#7CC4FF','#6EE7B7','#B48CFF','#FFFFFF','#FF9F5A'];
   let bits=''; for(let i=0;i<46;i++){ const an=Math.random()*6.283, dist=120+Math.random()*220; bits+=`<i style="background:${cols[i%cols.length]};--dx:${Math.cos(an)*dist}px;--dy:${Math.sin(an)*dist}px;--r:${Math.random()*720}deg;animation-delay:${1.95+Math.random()*.25}s;${Math.random()<.4?'width:4px;height:9px;':''}"></i>`; }
   d.innerHTML=`<div class="rays"></div><div class="flash"></div>${bits}
-    <div class="stage"><img class="egg" src="${BLOBS['Plain|Aqua']}" alt=""><div class="q">?</div><img class="real" src="${BLOBS[b.pattern+'|'+b.colour]}" alt="${b.pattern} blob"></div>
+    <div class="stage"><img class="egg" src="${BLOBS['Plain|Aqua']}" alt=""><div class="q">?</div><img class="real" src="${BLOBS[b.pattern+'|'+b.colour]}" alt="${b.pattern} blob" style="${TALL[b.pattern]?`height:${Math.round(192*TALL[b.pattern])}px`:''}"></div>
     <h2>ONE OF A KIND!</h2><div class="nm">${b.pattern.toUpperCase()} BLOB</div>
     <div class="sub">${esc(b.name)} turned out to be something very special. ${SPECIAL_BLURB[b.pattern]||''}<br><span style="color:var(--gold)">There's only one in the whole game, and it's yours to keep.</span></div>
     <button class="btn g" style="min-width:160px">AMAZING!</button>`;
