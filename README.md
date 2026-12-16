@@ -13,6 +13,7 @@ Saves live in `/srv/blob/data/saves/` (one file per tester, plus a `.bak` of the
 | `public/index.html` | The whole game, in one file |
 | `server.js` | A tiny server: the sign-in page, the game, and saving each tester's game |
 | `auth.js`, `manage.js` | The password and the admin commands |
+| `analytics.js` | Tester analytics: play events, feedback notes and the `/admin` dashboard |
 | `blob.service` | Tells Linux how to run the server |
 | `server/` | Auto-deploy for `main` (the shared script, now knowing about blob too) |
 
@@ -57,8 +58,19 @@ Note: the setup installs this repo's copy of the shared `autodeploy` script, whi
 ```
 sudo -u blobapp node /srv/blob/manage.js set-password   # new password (signs everyone out)
 sudo -u blobapp node /srv/blob/manage.js sign-out-all   # sign everyone out, same password
+sudo -u blobapp node /srv/blob/manage.js set-admin-password  # password for the /admin dashboard
 sudo -u blobapp node /srv/blob/manage.js list-testers   # who has played, and when they last saved
 sudo -u blobapp node /srv/blob/manage.js reset-pin NAME # a tester forgot their PIN: they choose a new one next time
+```
+
+## Tester analytics
+
+While testers play, the game sends small batches of what they do (sessions, screens opened, actions such as feeding, merging, racing, new Blobdex finds, and any errors) to the server. Testers can also send notes from **Menu → Send feedback**. It is all stored on this server only: `data/events/<tester>.jsonl` and `data/feedback.jsonl`. The sign-in page tells testers this.
+
+See it at **https://blob.dodoprojects.co.uk/admin**. Set its password once (any username works when signing in):
+
+```
+sudo -u blobapp node /srv/blob/manage.js set-admin-password
 ```
 
 ## Useful commands

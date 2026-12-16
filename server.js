@@ -23,6 +23,7 @@ const SAVES = path.join(DATA, 'saves');
 fs.mkdirSync(SAVES, { recursive: true });
 const USERS = path.join(DATA, 'users.json');
 const { checkPassword, hashPassword, loadSecret } = require('./auth');
+const analytics = require('./analytics');
 
 // ---------- testers and their saves ----------
 const readUsers = () => { try { return JSON.parse(fs.readFileSync(USERS, 'utf8')); } catch { return {}; } };
@@ -118,6 +119,7 @@ function loginPage(message, name) {
   <label for="pin">Your PIN</label>
   <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required>
   <p class="hint">First time? Choose any 4 to 8 digit PIN and remember it. Use the same name and PIN next time.</p>
+  <p class="hint">To help improve the game, we record how you play (what you tap, when and for how long) along with any feedback you send. It stays on our server and is only used for this test.</p>
   <div class="err" role="alert">${htmlSafe(message || '')}</div>
   <button type="submit">Play</button>
 </form></main></body></html>`;
@@ -132,6 +134,8 @@ function readBody(req, limit, done) {
   req.on('data', (c) => { size += c.length; if (size > limit) { over = true; req.destroy(); } else chunks.push(c); });
   req.on('end', () => { if (!over) done(Buffer.concat(chunks).toString('utf8')); });
 }
+
+const trackHandler = analytics({ DATA, readUsers, htmlSafe, checkPassword, send, readBody, recent, HTML });
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -193,7 +197,13 @@ const server = http.createServer((req, res) => {
     });
   }
 
+  // ---- tester analytics: play events, feedback notes and the /admin dashboard ----
+  if (url.pathname.startsWith('/api/events') || url.pathname.startsWith('/api/feedback') || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+    if (trackHandler(req, res, url, url.pathname.startsWith('/api/') ? userFromCookie(req) : null, ip)) return;
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+
   // Icons and the app manifest are public so phones can show them on the home screen before sign-in.
   const pub = PUBLIC_FILES[url.pathname];
   if (pub && req.method === 'GET') return send(res, 200, pub.body, { 'Content-Type': pub.type, 'Cache-Control': 'public, max-age=86400' });

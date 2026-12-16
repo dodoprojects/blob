@@ -4,6 +4,7 @@
 //   sudo -u blobapp node /srv/blob/manage.js sign-out-all     sign every tester out, keeping the password
 //   sudo -u blobapp node /srv/blob/manage.js list-testers     who has played, and when they last saved
 //   sudo -u blobapp node /srv/blob/manage.js reset-pin NAME   forget a tester's PIN (they choose a new one next time)
+//   sudo -u blobapp node /srv/blob/manage.js set-admin-password  the password for the /admin analytics dashboard
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -32,6 +33,13 @@ function askHidden(question) {
     fs.writeFileSync(path.join(DATA, 'password'), hashPassword(a) + '\n', { mode: 0o600 });
     newSecret(DATA);
     console.log('Password saved. Anyone already signed in will need the new password.');
+  } else if (cmd === 'set-admin-password') {
+    const a = await askHidden('New admin password (for the /admin dashboard): ');
+    if (a.length < 8) { console.log('Please use at least 8 characters.'); process.exit(1); }
+    const b = await askHidden('Type it again: ');
+    if (a !== b) { console.log('Those didn’t match. Nothing changed.'); process.exit(1); }
+    fs.writeFileSync(path.join(DATA, 'admin_password'), hashPassword(a) + '\n', { mode: 0o600 });
+    console.log('Admin password saved. Open https://blob.dodoprojects.co.uk/admin and sign in with any username and this password.');
   } else if (cmd === 'sign-out-all') {
     newSecret(DATA);
     console.log('Everyone has been signed out.');
@@ -51,6 +59,6 @@ function askHidden(question) {
     fs.writeFileSync(path.join(DATA, 'users.json'), JSON.stringify(users, null, 1), { mode: 0o600 });
     console.log(`${users[id].name} can now sign in with any new PIN. Their saved game is kept.`);
   } else {
-    console.log('Commands:\n  set-password    choose the testers’ password\n  sign-out-all    sign every tester out');
+    console.log('Commands:\n  set-password        choose the testers’ password\n  sign-out-all        sign every tester out\n  list-testers        who has played\n  reset-pin NAME      let a tester choose a new PIN\n  set-admin-password  the password for the /admin dashboard');
   }
 })();
