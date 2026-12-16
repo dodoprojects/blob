@@ -508,6 +508,7 @@ const PATTERN_MULT = {Plain:1,Polka:2,Zebra:2.5,Tiger:4,Fluffy:4.5,Cosmic:12};
 const SPECIALS = {Diamond:{value:25000,chance:.003},Lava:{value:15000,chance:.004},Bubble:{value:12000,chance:.004},Camo:{value:9000,chance:.005},Candy:{value:9000,chance:.005},Ghost:{value:12000,chance:.004},Moss:{value:9000,chance:.005},Aurora:{value:14000,chance:.004}};
 const SPECIAL_LIST = Object.keys(SPECIALS);
 const isSpecial = p => !!SPECIALS[p];
+const SPECIAL_NAMES={Moss:'Marvin',Ghost:'Casper'}; // one-of-a-kinds get their own name when they're revealed
 const kindName=(c,p)=>isSpecial(p)?p:`${c} ${p}`; // one-of-a-kind blobs go by their own name, no colour
 const PATTERN_TIER = {Plain:0,Polka:1,Zebra:1,Tiger:2,Fluffy:2,Cosmic:3};
 const TIER_NAME = ['Common','Uncommon','Rare','Legendary','Mythic','One of a kind'];
@@ -636,7 +637,7 @@ function sanitize(s){
 }
 let S; try{ S=sanitize(load()); }catch(e){ S=newState(); }
 function nextId(){ return 'b'+Date.now().toString(36)+(uid++); }
-function pickName(){ const used=new Set(S.blobs.map(b=>b.name)); const free=NAMES.filter(n=>!used.has(n)); const pool=free.length?free:NAMES; return pool[Math.floor(Math.random()*pool.length)]; }
+function pickName(){ const used=new Set(S.blobs.map(b=>b.name).concat(Object.values(SPECIAL_NAMES))); const free=NAMES.filter(n=>!used.has(n)); const pool=free.length?free:NAMES; return pool[Math.floor(Math.random()*pool.length)]; }
 /* ---- personalities: each blob has one, and it shapes how it behaves ---- */
 const TRAITS={
   Playful:{blurb:'Loves toys. Gets bored a bit quicker.',fun:.85},
@@ -664,7 +665,7 @@ function statChips(st){ return `<div class="stt"><b class="s1">SPD ${st.spd}</b>
 function statBars(st){ return STATS.map(([k,n,c])=>`<div class="sbar"><span style="color:${c}">${n}</span><span class="tr"><i style="width:${st[k]}%;background:${c}"></i></span><span class="num">${st[k]}</span></div>`).join(''); }
 function statValueBonus(b){ return b.adult?Math.max(0,Math.round((statTotal(statsOf(b))-90)*.8)):0; }
 
-function makeBlob(colour,pattern,adult,st){ const now=Date.now(); return {id:nextId(), name:pickName(), colour, pattern, grown:adult?GROW_MS:0, adult:!!adult, fedAt:now, cleanAt:now, funAt:now, born:now, fx:Math.random(), fy:Math.random(), hab:S.cur||'h1', st:st||randStats(colour,pattern), trait:TRAIT_LIST[Math.floor(Math.random()*TRAIT_LIST.length)]}; }
+function makeBlob(colour,pattern,adult,st){ const now=Date.now(); return {id:nextId(), name:adult&&SPECIAL_NAMES[pattern]||pickName(), colour, pattern, grown:adult?GROW_MS:0, adult:!!adult, fedAt:now, cleanAt:now, funAt:now, born:now, fx:Math.random(), fy:Math.random(), hab:S.cur||'h1', st:st||randStats(colour,pattern), trait:TRAIT_LIST[Math.floor(Math.random()*TRAIT_LIST.length)]}; }
 // Shiny blobs: a rare sparkly version of any kind, found by hatching. A second collection on top of the Blobdex.
 const SHINY_RATE=1/40, LUCKY_SHINY=1/6;
 function shinyCount(){ return Object.keys(S.shinyDex||{}).length; }
@@ -836,7 +837,7 @@ if(FEAT.demo&&!S.demoAurora){ S.demoAurora=1; const b=makeBlob('Aqua','Aurora',t
 for(const h of S.habitats){ const gone=h.toys.filter(t=>!TOYS[t.kind]); if(gone.length){ for(const g of gone) S.coins+=OLD_TOY_REFUND[g.kind]||100; h.toys=h.toys.filter(t=>TOYS[t.kind]); } }
 // retired patterns become the new ones of the same rarity
 { const rn=p=>PATTERN_RENAME[p]||p;
-  for(const b of S.blobs) b.pattern=rn(b.pattern);
+  for(const b of S.blobs){ b.pattern=rn(b.pattern); if(b.adult&&SPECIAL_NAMES[b.pattern]) b.name=SPECIAL_NAMES[b.pattern]; }
   for(const x of S.incubators) if(x) x.pattern=rn(x.pattern);
   if(S.wanted) S.wanted.pattern=rn(S.wanted.pattern);
   if(S.market) for(const it of S.market.items) it.pattern=rn(it.pattern);
@@ -2056,6 +2057,7 @@ function renderBadges(){
 /* ---- one-of-a-kind reveal ---- */
 const SPECIAL_BLURB={Diamond:'A flawless, sparkling gem of a blob.',Lava:'Hot stuff! Molten cracks glow across its rocky skin.',Bubble:'Light as air, with a rainbow shimmer.',Camo:'Now you see it, now you don\u2019t.',Candy:'Sweet, sprinkled and very snackable-looking.',Ghost:'Boo! It drifts about, fading in and out of sight.',Moss:'A shaggy little patch of meadow, flowers and all.',Aurora:'The northern lights, glowing and shifting across its skin.'};
 function revealSpecial(b){
+  const was=b.name; if(SPECIAL_NAMES[b.pattern]){ b.name=SPECIAL_NAMES[b.pattern]; save(); }
   document.querySelector('.reveal')?.remove(); closeDock();
   const d=document.createElement('div'); d.className='reveal'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','One of a kind blob found');
   const cols=['#FFD23F','#FF8FC8','#7CC4FF','#6EE7B7','#B48CFF','#FFFFFF','#FF9F5A'];
@@ -2063,7 +2065,7 @@ function revealSpecial(b){
   d.innerHTML=`<div class="rays"></div><div class="flash"></div>${bits}
     <div class="stage"><img class="egg" src="${BLOBS['Plain|Aqua']}" alt=""><div class="q">?</div><img class="real" src="${BLOBS[b.pattern+'|'+b.colour]}" alt="${b.pattern} blob" style="${TALL[b.pattern]?`height:${Math.round(192*TALL[b.pattern])}px`:''}"></div>
     <h2>ONE OF A KIND!</h2><div class="nm">${b.pattern.toUpperCase()} BLOB</div>
-    <div class="sub">${esc(b.name)} turned out to be something very special. ${SPECIAL_BLURB[b.pattern]||''}<br><span style="color:var(--gold)">There's only one in the whole game, and it's yours to keep.</span></div>
+    <div class="sub">${esc(was)} turned out to be something very special. ${SPECIAL_BLURB[b.pattern]||''}${was!==b.name?` Meet <b>${esc(b.name)}</b>!`:''}<br><span style="color:var(--gold)">There's only one in the whole game, and it's yours to keep.</span></div>
     <button class="btn g" style="min-width:160px">AMAZING!</button>`;
   document.getElementById('app').appendChild(d);
   // drum-roll, then fanfare
