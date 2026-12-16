@@ -2668,6 +2668,9 @@ function runRace(b,L){
     if(place===0&&R.wins[L.id]===1&&LEAGUES[LEAGUES.indexOf(L)+1]) toast(`${LEAGUES[LEAGUES.indexOf(L)+1].name} unlocked!`,'spark');
   }
 }
+function plantCut(im){ if(im._cut!==undefined) return im._cut; const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height).data, w=c.width, h=c.height; let L=0,Rr=0; for(let y=0;y<h;y++){ if(d[(y*w)*4+3]>40) L++; if(d[(y*w+w-1)*4+3]>40) Rr++; }
+  return im._cut = L>h*.12&&L>=Rr ? 'L' : Rr>h*.12 ? 'R' : ''; }
 function runCourse(b,L){
   const CO=COURSES[L.id];
   closeSheet(); const R=raceInfo();
@@ -2692,7 +2695,7 @@ function runCourse(b,L){
   // the habitat's own plants lining both sides of the course, full size
   const deco=[], PR=(((SCENES[CO.props]||{}).props)||[]).filter((_,n)=>!(CO.skip||[]).includes(n)); let pk=Math.floor(Math.random()*PR.length);
   for(let y=-240;y<TRACK+460;y+=16+Math.random()*18){ for(const side of [-1,1]){ if(Math.random()<.3) continue; const pr=PR[(pk++)%PR.length]; if(!pr) continue;
-      const off=HALF+9+Math.random()*9; /* right at the edges, partly off screen */ deco.push({k:'plant',x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w*ES,h:pr.h*ES,flip:Math.random()<.5}); } }
+      const off=HALF+9+Math.random()*9; /* right at the edges, partly off screen */ deco.push({k:'plant',side,x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w,h:pr.h,flip:Math.random()<.5}); } }
   for(const fy of [36,40+TRACK]) for(const side of [-1,1]) deco.push({k:'flag',x:cxAt(fy)+side*(HALF+5)-(side>0?5:0),y:fy-4,c:DOT[side>0?2:0]});
   let parts=[], cheers=3, last=performance.now(), t0=last+3200, done=false, order=[], camY=-60, camX=90, shake=0, finT=0;
   const cheerBtn=ov.querySelector('#cheer');
@@ -2727,7 +2730,10 @@ function runCourse(b,L){
     const items=[];
     for(const o of deco){ if(o.y<top-10||o.y>bot+60||o.x<left-40||o.x>right+40) continue; items.push({y:o.y,draw:()=>{
       if(o.k==='flag'){ x.fillStyle='#ddd'; x.fillRect(Math.round(o.x),Math.round(o.y-12),1,12); x.fillStyle=o.c; x.fillRect(Math.round(o.x)+1,Math.round(o.y-12)+(Math.sin(now/150+o.y)>0?0:1),5,4); return; }
-      if(!o.im.width) return; x.fillStyle='rgba(8,24,10,.28)'; x.fillRect(Math.round(o.x-o.w*.32),Math.round(o.y-2),Math.round(o.w*.64),3);
+      if(!o.im.width) return;
+      if(o.cut===undefined){ /* some habitat plants are cropped flat on one side (they sat half off screen at home): turn that side outwards and push it past the screen edge */
+        o.cut=plantCut(o.im); if(o.cut){ o.flip=o.cut==='L'?o.side>0:o.side<0; const cx0=cxAt(o.y), need=W/2+3-o.w/2; if(Math.abs(o.x-cx0)<need) o.x=cx0+o.side*need; } }
+      x.fillStyle='rgba(8,24,10,.28)'; x.fillRect(Math.round(o.x-o.w*.32),Math.round(o.y-2),Math.round(o.w*.64),3);
       x.save(); if(o.flip){ x.translate(Math.round(o.x),0); x.scale(-1,1); x.translate(-Math.round(o.x),0); } x.drawImage(o.im,Math.round(o.x-o.w/2),Math.round(o.y-o.h),Math.round(o.w),Math.round(o.h)); x.restore(); }}); }
     if(fy>top-60&&fy<bot+60) items.push({y:fy+3,draw:()=>drawCourseArch(x,CO,fcx,fy,HALF,now)});
     lanes.forEach((r,i)=>{ const gy=worldY(r); items.push({y:gy,draw:()=>{ const px=laneAt(i,gy); const run=T>0&&!r.fin; const ph=run?(r.d*1.6)%(Math.PI):0; const hop=run?Math.sin(ph)*6:0;
