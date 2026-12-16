@@ -2543,7 +2543,7 @@ function drawRaceGround(x,top,bot,X0,TW,W){
 const raceTiles={};
 
 /* ---- race courses: a close-up track that winds left and right, built from a habitat's own art ---- */
-const COURSES={ puddle:{name:'Jungle Trail',floor:'raceJungleFloor',path:'raceJunglePath',props:'jungle',skip:[3],amp:54,f:[1/190,1/97],ph:[.4,1.9],edge:'rgba(34,96,44,.95)',arch:'jungle'} };
+const COURSES={ puddle:{name:'Jungle Trail',floor:'raceJungleFloor',path:'raceJunglePath',props:'jungle',skip:[3],amp:0,f:[1/190,1/97],ph:[.4,1.9],edge:'rgba(34,96,44,.95)',arch:'jungle'} };
 function courseX(CO,y,TRACK=1500){ const ramp=Math.max(0,Math.min(1,(y-60)/220,(TRACK+40-y)/160)); return 90+CO.amp*ramp*(Math.sin(y*CO.f[0]+CO.ph[0])*.68+Math.sin(y*CO.f[1]+CO.ph[1])*.32); }
 function drawCourseGround(x,top,bot,left,right,CO,HALF){
   // the floor and path are drawn at the same pixel size as the blobs and plants (20/32 of a unit per art pixel)
@@ -2688,12 +2688,12 @@ function runCourse(b,L){
   const W=180; let H=320, k=2;
   function size(){ const r=cv.getBoundingClientRect(); k=r.width*dpr/W; H=Math.max(220,Math.round(r.height*dpr/k)); cv.width=Math.round(W*k); cv.height=Math.round(H*k); }
   size(); const onRs=()=>size(); window.addEventListener('resize',onRs);
-  const D=100, TRACK=1500, LW2=22, HALF=LW2*2, cxAt=y=>courseX(CO,y,TRACK), laneAt=(i,y)=>cxAt(y)-HALF+LW2/2+i*LW2, worldY=r=>40+r.d/D*TRACK, laneX=i=>laneAt(i,worldY(lanes[i]));
+  const D=100, TRACK=1500, LW2=36, HALF=LW2*2, cxAt=y=>courseX(CO,y,TRACK), laneAt=(i,y)=>cxAt(y)-HALF+LW2/2+i*LW2, worldY=r=>40+r.d/D*TRACK, laneX=i=>laneAt(i,worldY(lanes[i]));
   // the habitat's own plants lining both sides of the course, full size
   const deco=[], PR=(((SCENES[CO.props]||{}).props)||[]).filter((_,n)=>!(CO.skip||[]).includes(n)); let pk=Math.floor(Math.random()*PR.length);
-  for(let y=-240;y<TRACK+460;y+=18+Math.random()*24){ for(const side of [-1,1]){ if(Math.random()<.35) continue; const pr=PR[(pk++)%PR.length]; if(!pr) continue;
-      const near=Math.random()<.6, off=HALF+(near?22+Math.random()*12:52+Math.random()*44); deco.push({k:'plant',x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w*.6,h:pr.h*.6,flip:Math.random()<.5}); } }
-  for(const fy of [36,40+TRACK]) for(const side of [-1,1]) for(let n=0;n<3;n++) deco.push({k:'flag',x:cxAt(fy)+side*(HALF+10+n*9),y:fy-6+n*8,c:DOT[(n+(side>0?2:0))%4]});
+  for(let y=-240;y<TRACK+460;y+=16+Math.random()*18){ for(const side of [-1,1]){ if(Math.random()<.3) continue; const pr=PR[(pk++)%PR.length]; if(!pr) continue;
+      const off=HALF+9+Math.random()*9; /* right at the edges, partly off screen */ deco.push({k:'plant',x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w*.6,h:pr.h*.6,flip:Math.random()<.5}); } }
+  for(const fy of [36,40+TRACK]) for(const side of [-1,1]) deco.push({k:'flag',x:cxAt(fy)+side*(HALF+5)-(side>0?5:0),y:fy-4,c:DOT[side>0?2:0]});
   let parts=[], cheers=3, last=performance.now(), t0=last+3200, done=false, order=[], camY=-60, camX=90, shake=0, finT=0;
   const cheerBtn=ov.querySelector('#cheer');
   const cheer=()=>{ if(cheers<=0||performance.now()<t0||me.fin) return; cheers--; me.boost=1300; shake=6; ov.querySelectorAll('#cheerN i').forEach((el,q)=>el.classList.toggle('off',q>=cheers)); if(!cheers) cheerBtn.disabled=true; sfx('pet');
