@@ -2344,7 +2344,7 @@ function runTower2(b){
     for(const c of clouds){ if(c.y<camTop-30||c.y>camTop+H+30) continue; const ci=IMG.clouds[c.i]; if(!ci.width) continue; c.x+=c.v*dt; if(c.x<-50) c.x=W+40; if(c.x>W+50) c.x=-40;
       x.globalAlpha=Math.max(0,Math.min(1,1-(-c.y-2000)/900)); x.drawImage(ci,Math.round(c.x/ART)*ART-ci.width*ART/2,Math.round(c.y/ART)*ART,ci.width*ART,ci.height*ART); } x.globalAlpha=1;
     // a bird now and then
-    if(false&&now>birdAt&&hgtTop<2600){ // birds are off for now birdAt=now+5000+Math.random()*6000; const dir=Math.random()<.5?1:-1; birds.push({x:dir>0?-20:W+20,y:camTop+30+Math.random()*(H*.5),dir,ph:Math.random()*6}); }
+    if(false&&now>birdAt&&hgtTop<2600){ /* birds are off for now */ birdAt=now+5000+Math.random()*6000; const dir=Math.random()<.5?1:-1; birds.push({x:dir>0?-20:W+20,y:camTop+30+Math.random()*(H*.5),dir,ph:Math.random()*6}); }
     for(const bd of birds){ bd.x+=bd.dir*34*dt; bd.ph+=dt*8; const bi=IMG.bird; if(!bi.width) continue; const yy=bd.y+Math.sin(bd.ph)*2;
       x.save(); x.translate(Math.round(bd.x/ART)*ART,Math.round(yy/ART)*ART); if(bd.dir<0) x.scale(-1,1); x.drawImage(bi,-bi.width*ART/2,-bi.height*ART/2,bi.width*ART,bi.height*ART); x.restore(); }
     birds=birds.filter(bd=>bd.x>-30&&bd.x<W+30);
