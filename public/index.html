@@ -508,7 +508,7 @@ const PATTERN_MULT = {Plain:1,Polka:2,Zebra:2.5,Tiger:4,Fluffy:4.5,Cosmic:12};
 const SPECIALS = {Diamond:{value:25000,chance:.003},Lava:{value:15000,chance:.004},Bubble:{value:12000,chance:.004},Camo:{value:9000,chance:.005},Candy:{value:9000,chance:.005},Ghost:{value:12000,chance:.004},Moss:{value:9000,chance:.005},Aurora:{value:14000,chance:.004}};
 const SPECIAL_LIST = Object.keys(SPECIALS);
 const isSpecial = p => !!SPECIALS[p];
-const SPECIAL_NAMES={Moss:'Marvin',Ghost:'Casper'}; // one-of-a-kinds get their own name when they're revealed
+const SPECIAL_NAMES={Moss:'Marvin',Ghost:'Casper',Aurora:'Nora',Lava:'Blaze',Bubble:'Bob'}; // one-of-a-kinds get their own name when they're revealed
 const kindName=(c,p)=>isSpecial(p)?p:`${c} ${p}`; // one-of-a-kind blobs go by their own name, no colour
 const PATTERN_TIER = {Plain:0,Polka:1,Zebra:1,Tiger:2,Fluffy:2,Cosmic:3};
 const TIER_NAME = ['Common','Uncommon','Rare','Legendary','Mythic','One of a kind'];
