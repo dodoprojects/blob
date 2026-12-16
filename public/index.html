@@ -2547,7 +2547,7 @@ const COURSES={ puddle:{name:'Jungle Trail',floor:'raceJungleFloor',path:'raceJu
 function courseX(CO,y,TRACK=1500){ const ramp=Math.max(0,Math.min(1,(y-60)/220,(TRACK+40-y)/160)); return 90+CO.amp*ramp*(Math.sin(y*CO.f[0]+CO.ph[0])*.68+Math.sin(y*CO.f[1]+CO.ph[1])*.32); }
 function drawCourseGround(x,top,bot,left,right,CO,HALF){
   // the floor and path are drawn at the same pixel size as the blobs and plants (20/32 of a unit per art pixel)
-  const F=getImg(MINI[CO.floor]), P=getImg(MINI[CO.path]), SC=20/32;
+  const F=getImg(MINI[CO.floor]), P=getImg(MINI[CO.path]), SC=ES;
   if(!F.width||!P.width){ x.fillStyle='#2F7A3A'; x.fillRect(left,top,right-left,bot-top); return; }
   if(!CO._pat||CO._pat.ctx!==x){ const fp=x.createPattern(F,'repeat'), pp=x.createPattern(P,'repeat'); const m=new DOMMatrix().scale(SC); fp.setTransform(m); pp.setTransform(m); CO._pat={ctx:x,fp,pp}; }
   x.fillStyle=CO._pat.fp; x.fillRect(left,top,right-left,bot-top);
@@ -2685,14 +2685,14 @@ function runCourse(b,L){
     <div class="rres" id="raceOut" hidden></div>`;
   document.getElementById('app').appendChild(ov);
   const cv=ov.querySelector('#raceCv'), x=cv.getContext('2d'), dpr=window.devicePixelRatio||1;
-  const W=180; let H=320, k=2;
+  const W=150; let H=320, k=2; /* closer in, so blobs match their size in the homes */
   function size(){ const r=cv.getBoundingClientRect(); k=r.width*dpr/W; H=Math.max(220,Math.round(r.height*dpr/k)); cv.width=Math.round(W*k); cv.height=Math.round(H*k); }
   size(); const onRs=()=>size(); window.addEventListener('resize',onRs);
-  const D=100, TRACK=1500, LW2=36, HALF=LW2*2, cxAt=y=>courseX(CO,y,TRACK), laneAt=(i,y)=>cxAt(y)-HALF+LW2/2+i*LW2, worldY=r=>40+r.d/D*TRACK, laneX=i=>laneAt(i,worldY(lanes[i]));
+  const D=100, TRACK=1500, LW2=31, HALF=LW2*2, cxAt=y=>courseX(CO,y,TRACK), laneAt=(i,y)=>cxAt(y)-HALF+LW2/2+i*LW2, worldY=r=>40+r.d/D*TRACK, laneX=i=>laneAt(i,worldY(lanes[i]));
   // the habitat's own plants lining both sides of the course, full size
   const deco=[], PR=(((SCENES[CO.props]||{}).props)||[]).filter((_,n)=>!(CO.skip||[]).includes(n)); let pk=Math.floor(Math.random()*PR.length);
   for(let y=-240;y<TRACK+460;y+=16+Math.random()*18){ for(const side of [-1,1]){ if(Math.random()<.3) continue; const pr=PR[(pk++)%PR.length]; if(!pr) continue;
-      const off=HALF+9+Math.random()*9; /* right at the edges, partly off screen */ deco.push({k:'plant',x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w*.6,h:pr.h*.6,flip:Math.random()<.5}); } }
+      const off=HALF+9+Math.random()*9; /* right at the edges, partly off screen */ deco.push({k:'plant',x:cxAt(y)+side*off,y:y+Math.random()*10,im:getImg(pr.src),w:pr.w*ES,h:pr.h*ES,flip:Math.random()<.5}); } }
   for(const fy of [36,40+TRACK]) for(const side of [-1,1]) deco.push({k:'flag',x:cxAt(fy)+side*(HALF+5)-(side>0?5:0),y:fy-4,c:DOT[side>0?2:0]});
   let parts=[], cheers=3, last=performance.now(), t0=last+3200, done=false, order=[], camY=-60, camX=90, shake=0, finT=0;
   const cheerBtn=ov.querySelector('#cheer');
@@ -2734,8 +2734,8 @@ function runCourse(b,L){
       const sq=run?(Math.sin(ph)<.25?1.12:.94):1, st=run?(Math.sin(ph)<.25?.86:1.08):1;
       x.fillStyle='rgba(8,6,24,.35)'; const sw=Math.max(6,12-hop); x.fillRect(Math.round(px-sw/2),Math.round(gy-1),Math.round(sw),2);
       if(r.boost>0&&run){ for(let s=0;s<5;s++){ x.fillStyle=s%2?'#FFE58A':'#fff'; const lx=px-9+s*4.5, ll=10+((now/30+s*7)%14); x.fillRect(Math.round(lx),Math.round(gy-18-hop-ll),1,Math.round(ll)); } }
-      if(r.im.complete&&r.im.width){ const s=20/32, iw=r.im.width*s*sq, ih=r.im.height*s*st; x.drawImage(r.im,Math.round(px-iw/2),Math.round(gy-FOOT*s*st-hop),iw,ih); }
-      if(r.me){ x.fillStyle='#FFD23F'; const ay=Math.round(gy-24-hop+Math.sin(now/180)*1.5); x.fillRect(Math.round(px)-2,ay,5,2); x.fillRect(Math.round(px)-1,ay+2,3,1); x.fillRect(Math.round(px),ay+3,1,1); }
+      if(r.im.complete&&r.im.width){ const s=ES, iw=r.im.width*s*sq, ih=r.im.height*s*st; /* the same size as in the homes */ x.drawImage(r.im,Math.round(px-iw/2),Math.round(gy-FOOT*s*st-hop),iw,ih); }
+      if(r.me){ x.fillStyle='#FFD23F'; const ay=Math.round(gy-29-hop+Math.sin(now/180)*1.5); x.fillRect(Math.round(px)-2,ay,5,2); x.fillRect(Math.round(px)-1,ay+2,3,1); x.fillRect(Math.round(px),ay+3,1,1); }
       if(r.fin){ const pl=order.indexOf(r); if(pl>=0) pxText(x,ORD[pl],px,gy+10,.6,pl===0?'#FFD23F':'#fff'); } }}); });
     items.sort((a,c)=>a.y-c.y).forEach(it=>it.draw());
     // dust on top
