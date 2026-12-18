@@ -1292,8 +1292,9 @@ function step(dt,now){
   for(const tz of curHab().toys){ const rt=toyRt[tz.id]; if(!rt) continue;
     if(tz.kind==='ball'){ if(rt.playing&&rt.order&&toyUsers(tz).length<rt.order.length) endToy(tz,5); ballStep(tz,rt,now); }
     if(tz.kind==='bubbles'){ rt.bubbles=rt.bubbles||[];
-      if(rt.playing&&now-rt.spawnAt>380){ rt.spawnAt=now; sfx('bub'); rt.bubbles.push({x:tz.x+3*ES,y:tz.y-17*ES,vx:(Math.random()-.3)*44*ES,vy:(-14-Math.random()*14)*ES,life:3200,r:Math.random()<.4?2:1}); /* out of the white wand wheel on the front */ }
-      for(const bb of rt.bubbles){ bb.life-=dt; bb.x+=bb.vx*dt/1000; bb.y+=bb.vy*dt/1000; bb.vy+=10*dt/1000; bb.vx*=Math.pow(.6,dt/1000); bb.x+=Math.sin(now/300+bb.r*9)*dt/1000*4; }
+      if(rt.playing&&now-rt.spawnAt>140&&rt.bubbles.length<46){ rt.spawnAt=now; if(Math.random()<.35) sfx('bub'); const n=Math.random()<.3?2:1; for(let i=0;i<n;i++){ const an=-Math.PI*(.05+Math.random()*.6)*(Math.random()<.8?1:-1)+(Math.random()<.2?Math.PI:0), sp=(26+Math.random()*44)*ES; /* a stream of bubbles out of the wand wheel, fanning out wide */
+        rt.bubbles.push({x:tz.x+3*ES,y:tz.y-17*ES,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp*.7-6*ES,life:4200+Math.random()*2600,r:Math.random()<.18?3:Math.random()<.5?2:1,ph:Math.random()*6}); } }
+      for(const bb of rt.bubbles){ bb.life-=dt; bb.x+=bb.vx*dt/1000; bb.y+=bb.vy*dt/1000; bb.vy+=(-3*ES-bb.vy)*Math.min(1,dt/1400); bb.vx*=Math.pow(.55,dt/1000); bb.x+=Math.sin(now/420+(bb.ph||bb.r*9))*dt/1000*7; } /* they slow, then drift gently up and sideways */
       rt.bubbles=rt.bubbles.filter(bb=>bb.life>0); } }
   // rolling ball
   for(const t of curHab().toys){ const rt=toyRt[t.id]; if(rt&&rt.vx&&!rt.fly){ const nx=t.x+rt.vx*dt/1000; if(nx<W.x0+8||nx>W.x1-8||blockedScene(nx,t.y)) rt.vx=-rt.vx*.6; else t.x=nx; rt.vx*=Math.pow(.18,dt/1000); rt.roll=(rt.roll||0)+rt.vx*dt/1000; if(Math.abs(rt.vx)<1) rt.vx=0; } }
