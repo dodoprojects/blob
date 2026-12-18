@@ -1057,7 +1057,7 @@ function toySpot(t,role,duo){
     default: return [t.x+(Math.random()<.5?-13:13)*ES,t.y+1];
   } }
 function tryToy(b,a){
-  const free=curHab().toys.filter(z=>z.kind!=='hatbox'&&!toyUsers(z).length&&(b.adult||z.kind==='hover')); if(!free.length) return false;
+  const free=curHab().toys.filter(z=>z.kind!=='hatbox'&&!(z.kind==='pool'&&TH()==='reef')&&!toyUsers(z).length&&(b.adult||z.kind==='hover')); if(!free.length) return false;
   const tz=free[Math.floor(Math.random()*free.length)], T=TOYS[tz.kind]; let partner=null;
   if(T.players>1){ const c=HB().filter(o=>o.id!==b.id&&o.adult&&!isSad(o)&&actorFor(o).state==='idle'&&!actorFor(o).toy);
     if(c.length&&(T.need===2||Math.random()<.6)) partner=c[Math.floor(Math.random()*c.length)]; }
@@ -1920,7 +1920,7 @@ function renderMarket(){
     ${supply('food','Food',packImg('food'),20,32)}${supply('milk','Baby milk',packImg('milk'),20,40)}${supply('soap','Soap',packImg('soap'),20,26)}
   </div>
   <div class="cap">TOYS · ${toyCount(h)}/${MAX_TOYS} IN THIS HOME</div>
-  <div class="grid3">${Object.entries(TOYS).map(([k,T])=>`<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:58px;align-items:center"><img src="${ITEMS.toys[k].fly||ITEMS.toys[k].src}" width="${Math.round(ITEMS.toys[k].w*Math.min(1.6,50/ITEMS.toys[k].w))}" height="${Math.round(ITEMS.toys[k].h*Math.min(1.6,50/ITEMS.toys[k].w))}" alt=""></div>
+  <div class="grid3">${Object.entries(TOYS).filter(([k])=>!(k==='pool'&&h.theme==='reef')).map(([k,T])=>`<div class="fr tile" style="padding:4px 4px 6px"><div class="pedestal" style="height:58px;align-items:center"><img src="${ITEMS.toys[k].fly||ITEMS.toys[k].src}" width="${Math.round(ITEMS.toys[k].w*Math.min(1.6,50/ITEMS.toys[k].w))}" height="${Math.round(ITEMS.toys[k].h*Math.min(1.6,50/ITEMS.toys[k].w))}" alt=""></div>
     <div style="font-weight:600;font-size:14px;line-height:1.1">${T.name}</div>
     <button class="btn wide" data-toy="${k}" style="min-height:36px;font-size:8px;padding:2px" ${(k==='hatbox'?h.toys.some(z=>z.kind==='hatbox'):toyCount(h)+pendingFor(h.id,'toy')>=MAX_TOYS)||S.coins<T.price?'disabled':''}>${k==='hatbox'&&h.toys.some(z=>z.kind==='hatbox')?'OWNED':coinSm()+' '+T.price}</button>${deliveryTime('toy',T.price)?`<div class="small muted" style="font-size:13px">Delivery ${fmtTime(deliveryTime('toy',T.price))}</div>`:''}</div>`).join('')}</div>
   <div class="small muted">Toys give blobs something to play with and keep them from getting bored. ${HATS_ON?" The hat box doesn't use a toy space.":''}</div>
