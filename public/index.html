@@ -590,6 +590,15 @@ const THEMES = {
   cave:  {name:'Crystal Cave',cap:12, price:3000},
 };
 const THEME_ORDER = ['pod','jungle','desert','snow','reef','cave'];
+const PERKS={ // each home theme gives the blobs living there a little boost
+  jungle:{k:'food',m:1.25,tag:'FOOD+',short:'Food lasts 25% longer'},
+  desert:{k:'fun',m:1.25,tag:'HAPPY+',short:'Happiness lasts 25% longer'},
+  snow:  {k:'love',m:.75,tag:'LOVE+',short:'Blobs fall in love more often'},
+  reef:  {k:'clean',m:1/.3,tag:'CLEAN+',short:'Blobs get dirty 70% more slowly'},
+  cave:  {k:'sell',m:1.1,tag:'SELL +10%',short:'Blobs sell for 10% more'},
+  space: {k:'jump',m:1.08,tag:'JUMP+',short:'Blobs jump higher in Tower Jump'} };
+function perkOf(b){ const h=b&&habOf(b); return h&&PERKS[h.theme]||null; }
+function pmul(b,k){ const p=perkOf(b); return p&&p.k===k?p.m:1; }
 if(FEAT.space&&SCENES.space){ THEMES.space={name:'Moon Base',cap:14,price:4500}; THEME_ORDER.push('space'); }
 
 /* ================= state ================= */
@@ -694,7 +703,7 @@ function tier(c,p){ if(isSpecial(p)) return 5; return Math.min(4,PATTERN_TIER[p]
 const DIAMOND_VALUE=25000, DIAMOND_CHANCE=0.003;
 function baseValue(c,p){ if(isSpecial(p)) return SPECIALS[p].value; return Math.round(COLOUR_VALUE[c]*PATTERN_MULT[p]); }
 function isWanted(b){ return S.wanted && b.adult && b.colour===S.wanted.colour && b.pattern===S.wanted.pattern; }
-function sellValue(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.5+.5*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round(v+statValueBonus(b)); }
+function sellValue(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5*pmul(b,'sell')); let v=baseValue(b.colour,b.pattern)*(.5+.5*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round((v+statValueBonus(b))*pmul(b,'sell')); }
 function mixOdds(a,b){
   const col={};
   if(a.colour===b.colour) col[a.colour]=1;
@@ -855,7 +864,7 @@ for(const h of S.habitats){ const gone=h.toys.filter(t=>!TOYS[t.kind]); if(gone.
   const dex={}; for(const k in S.dex){ const [c,p]=k.split('|'); dex[c+'|'+rn(p)]=S.dex[k]; } S.dex=dex; }
 // ---- need levels 0..100 ----
 function lvl(at,mins,now){ return Math.max(0,Math.min(100,100-(now-at)/(mins*60000)*100)); }
-function drainMins(b,key){ return key==='fedAt'?(b.adult?DRAIN.food:DRAIN.babyFood)*tmul(b,'food'):key==='cleanAt'?DRAIN.clean*tmul(b,'clean'):DRAIN.fun*funSlow(b)*tmul(b,'fun'); }
+function drainMins(b,key){ return key==='fedAt'?(b.adult?DRAIN.food:DRAIN.babyFood)*tmul(b,'food')*pmul(b,'food'):key==='cleanAt'?DRAIN.clean*tmul(b,'clean')*pmul(b,'clean'):DRAIN.fun*funSlow(b)*tmul(b,'fun')*pmul(b,'fun'); }
 function foodLvl(b,now=Date.now()){ return lvl(b.fedAt,drainMins(b,'fedAt'),now); }
 function cleanLvl(b,now=Date.now()){ return lvl(b.cleanAt,drainMins(b,'cleanAt'),now); }
 function funSlow(b){ const h=habOf(b); return 1+Math.min(.6,(h?h.toys.length:0)*.15); }
@@ -863,7 +872,7 @@ function funLvl(b,now=Date.now()){ return lvl(b.funAt,drainMins(b,'funAt'),now);
 function setLvl(b,key,v,now=Date.now()){ const mins=drainMins(b,key); b[key]=now-(100-Math.max(0,Math.min(100,v)))/100*mins*60000; }
 // overall wellbeing used for value + growth
 happy=function(b,now=Date.now()){ return (foodLvl(b,now)+cleanLvl(b,now)+funLvl(b,now))/3; };
-sellValue=function(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5); let v=baseValue(b.colour,b.pattern)*(.3+.7*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round(v+statValueBonus(b)); };
+sellValue=function(b){ if(!b.adult) return Math.round(COLOUR_VALUE[b.colour]*.5*pmul(b,'sell')); let v=baseValue(b.colour,b.pattern)*(.3+.7*happy(b)/100); if(isWanted(b)) v*=S.wanted.mult; if(b.shiny) v*=3; return Math.round((v+statValueBonus(b))*pmul(b,'sell')); };
 function isSad(b,now=Date.now()){ return happy(b,now)<35||foodLvl(b,now)<12||cleanLvl(b,now)<12||funLvl(b,now)<12; }
 function worstNeed(b,now=Date.now()){ const n=[['food',foodLvl(b,now)],['clean',cleanLvl(b,now)],['fun',funLvl(b,now)]].sort((x,y)=>x[1]-y[1])[0]; return n[1]<40?n[0]:null; }
 // cosmic is ultra rare and pricey
@@ -1113,7 +1122,7 @@ function socialise(b,a,o,oa){
   if(grumpy){ for(const [x,xa] of both){ xa.state='squabble'; xa.t=0; xa.emote={k:'angry',until:now+1300}; } sfx('bonk'); return; }
   // rare: two happy grown-ups make a baby (needs a free incubator)
   const free=S.incubators.findIndex(x=>!x), nowMs=Date.now();
-  if(b.adult&&o.adult&&free>=0&&happy(b)>75&&happy(o)>75&&(!b.loveAt||nowMs-b.loveAt>LOVE_COOLDOWN)&&(!o.loveAt||nowMs-o.loveAt>LOVE_COOLDOWN)&&Math.random()<.07){
+  if(b.adult&&o.adult&&free>=0&&happy(b)>75&&happy(o)>75&&(!b.loveAt||nowMs-b.loveAt>LOVE_COOLDOWN*pmul(b,'love'))&&(!o.loveAt||nowMs-o.loveAt>LOVE_COOLDOWN*pmul(o,'love'))&&Math.random()<.07/pmul(b,'love')){
     b.loveAt=o.loveAt=nowMs; const c=childOf(b,o); { const du=hatchTime(c.colour,c.pattern); S.incubators[free]={colour:c.colour,pattern:c.pattern,readyAt:nowMs+du,dur:du,parents:[b.name,o.name],natural:true,st:inheritStats(b,o),trait:childTrait(b,o)}; } save();
     for(const [x,xa] of both){ xa.state='love'; xa.t=0; xa.emote={k:'heart',until:now+2200}; }
     for(let i=0;i<10;i++) fx.push({k:'heart',x:(a.x+oa.x)/2-3+(Math.random()-.5)*20,y:Math.min(a.y,oa.y)-(30+Math.random()*8)*ES,vx:(Math.random()-.5)*20,vy:-12-Math.random()*16,life:1400});
@@ -1573,7 +1582,7 @@ function header(){
   const wb=document.getElementById('dirtyBadge'); wb.hidden=!grubby; wb.textContent=grubby;
   document.getElementById('feedAll').disabled=S.food<=0&&S.milk<=0; document.getElementById('washAll').disabled=S.soap<=0;
   const h=curHab(); document.getElementById('habName').textContent=habName(h).toUpperCase();
-  document.getElementById('habCount').textContent=`${S.habitats.length>1?`${habIndex(h)}/${S.habitats.length} · `:''}${hb.length}/${capacity()} BLOBS`;
+  document.getElementById('habCount').textContent=`${S.habitats.length>1?`${habIndex(h)}/${S.habitats.length} · `:''}${hb.length}/${capacity()} BLOBS${PERKS[h.theme]?' · ✦ '+PERKS[h.theme].tag:''}`;
   document.getElementById('habPrev').hidden=document.getElementById('habNext').hidden=S.habitats.length<2;
 }
 const SPK_ON=["....#.....","...##..#..","#####...#.","#####.#.#.","#####.#.#.","#####...#.","...##..#..","....#....."], SPK_OFF=["....#.....","...##.....","#####.#..#","#####..##.","#####..##.","#####.#..#","...##.....","....#....."];
@@ -1994,7 +2003,7 @@ function openHomes(){
     <div class="cap" style="margin-top:4px">THEME FOR HOME ${habIndex(h)}</div>
     ${THEME_ORDER.map(k=>{ const T=THEMES[k], own=S.owned.includes(k), cur=h.theme===k, tooSmall=HB().length>T.cap+EXT_STEP*(h.ext||0);
       return `<div class="fr ${cur?'self':''}" style="padding:0"><div style="height:84px;background:url(${SCENES[k].preview}) center 20%/360px auto no-repeat;image-rendering:pixelated"></div>
-       <div class="row" style="padding:8px 8px 6px"><div><div style="font-weight:600">${T.name}</div><div class="small muted">Room for ${T.cap+EXT_STEP*(h.ext||0)} blobs${tooSmall&&!cur?' · too small':''}</div></div>
+       <div class="row" style="padding:8px 8px 6px"><div><div style="font-weight:600">${T.name}</div><div class="small muted">Room for ${T.cap+EXT_STEP*(h.ext||0)} blobs${tooSmall&&!cur?' · too small':''}</div><div class="small" style="color:var(--mint);margin-top:2px">${PERKS[k]?'✦ '+PERKS[k].short:'No perk'}</div></div>
        ${cur?'<span class="rar" style="background:var(--mint)">IN USE</span>':own?`<button class="btn" data-use="${k}" ${tooSmall?'disabled':''}>USE</button>`:`<button class="btn g" data-buyt="${k}" ${S.coins<T.price||tooSmall?'disabled':''}>${coinSm()} ${fmt(T.price)}</button>`}</div></div>`; }).join('')}`);
   d.querySelector('#x').onclick=closeSheet;
   d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeSheet(); if(b.dataset.go!==S.cur) goHab(b.dataset.go); });
@@ -2336,7 +2345,7 @@ function runTower2(b){
   function size(){ const r=cv.getBoundingClientRect(); k=r.width*dpr/W; H=Math.max(220,Math.round(r.height*dpr/k)); cv.width=Math.round(W*k); cv.height=Math.round(H*k); } size(); const onRs=()=>size(); window.addEventListener('resize',onRs);
   const IMG={start:getImg(MINI.towerStart),ledge:getImg(MINI.ledge),bird:getImg(MINI.bird),clouds:MINI.clouds.map(getImg),ledges:(MINI.ledges||[]).map(l=>({im:getImg(l.src),fr:getImg(l.front),surf:l.surf,w:l.w*ART,long:l.long})),coin:iconCanvas(ICONS.coin,1),dust:iconCanvas(ICONS.pspark,1),chest:getImg(MINI.crate),back:(MINI.towerBack||[]).map(l=>({im:getImg(l.src),f:l.f,fill:l.fill,off:l.off}))};
   const pickLook=()=>{ const longs=Math.random(); const len=longs<.45?0:longs<.8?2:4; const d=Math.random()<.5?0:1; return IMG.ledges.findIndex(l=>l.long===len&&IMG.ledges.indexOf(l)>=d*3&&IMG.ledges.indexOf(l)<d*3+3); };
-  const G=900, V=Math.sqrt(2*G*(92+Math.min(30,st.spi*.25))); // bounce speed: higher with spirit
+  const G=900, V=Math.sqrt(2*G*(92+Math.min(30,st.spi*.25)))*pmul(b,'jump'); // bounce speed: higher with spirit
   const LW=46*ART, LH=15*ART; // ledge size in world units
   let plats=[], nextY=-58, idx=0;
   function addPlat(){ idx++; const mov=idx>12&&Math.random()<Math.min(.5,.18+idx*.008); const look=pickLook(), lw=IMG.ledges[look].w; plats.push({y:nextY,x:lw/2+6+Math.random()*(W-lw-12),lw,idx,vx:mov?(Math.random()<.5?-1:1)*(18+Math.random()*22):0,look,chest:idx%10===0,coin:idx%10!==0&&idx>1&&Math.random()<.35});
