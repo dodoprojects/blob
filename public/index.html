@@ -1668,6 +1668,22 @@ function fillDock(){
 /* ---- sheets ---- */
 let openBlobId=null, miniRaf=0;
 function closeSheet(){ const s=document.querySelector('.scrim'); if(s) s.remove(); openBlobId=null; cancelAnimationFrame(miniRaf); const app=document.getElementById('app'); app.scrollTop=0; app.scrollLeft=0; }
+/* ---- version log: shown once at game start whenever there's a new version. Add a new entry at the top for every update. ---- */
+const CHANGELOG=[
+  {v:'0.9.0', date:'18 Dec 2026', items:[
+    'Six new race courses, one for each league, each with its own scenery and finish line',
+    'Boosting in a race now leaves a golden trail. Winners celebrate at the finish',
+    'New toy: the paddling pool. Blobs splash about and come out a little cleaner',
+    'Home perks: every home theme now gives the blobs living there a boost',
+    'Redesigned bubble machine that fills the room with bubbles',
+    'Tower Jump has a fresh forest look, with coins to grab and treasure chests',
+    'Send feedback from the menu any time. We read it all!' ]},
+];
+const VER=CHANGELOG[0].v;
+function showWhatsNew(){ const d=sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">What's new</h2><span class="rar" style="background:var(--mint)">v${VER}</span></div>
+  ${CHANGELOG.slice(0,3).map((c,i)=>`<div class="cap" style="margin-top:${i?14:10}px">VERSION ${c.v} · ${c.date.toUpperCase()}</div><div class="fr" style="padding:10px 12px">${c.items.map(x=>`<div class="row" style="align-items:flex-start;gap:8px;margin:4px 0"><span style="color:var(--mint)">✦</span><span class="small" style="text-align:left">${x}</span></div>`).join('')}</div>`).join('')}
+  <button class="btn g" id="wnOk" style="width:100%;margin-top:12px;min-height:48px">LET'S PLAY</button>`);
+  S.seenVer=VER; save(); d.querySelector('#wnOk').onclick=closeSheet; }
 function sheet(html){ closeSheet(); const d=document.createElement('div'); d.className='scrim'; d.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="handle"></div>${html}</div>`; d.addEventListener('click',e=>{ if(e.target===d) closeSheet(); }); document.getElementById('app').appendChild(d); return d; }
 let stageFx=null; // set while a blob screen is open: stageFx('feed'|'wash'|'pet')
 function miniStage(canvas,b){
@@ -2139,6 +2155,7 @@ function openMenu(){
       <button class="btn" id="mHomes">${mono(NAV.habitat,3)}HOMES<span class="small muted" style="font-family:var(--ui)">${S.habitats.length}/${MAX_HABS} built</span></button>
       <button class="btn" id="mSound">${mono(S.sound?SPK_ON:SPK_OFF,3)}SOUND ${S.sound?'ON':'OFF'}</button>
       ${canInstall()?`<button class="btn g" id="mInstall" style="grid-column:1/-1;min-height:48px">INSTALL AS APP<span class="small" style="font-family:var(--ui)">Full screen, from your home screen</span></button>`:''}
+      <button class="btn" id="mNews" style="grid-column:1/-1;min-height:44px">WHAT'S NEW · v${VER}</button>
       <button class="btn" id="mHelp" style="grid-column:1/-1;min-height:56px"><span style="font-family:var(--px);font-size:18px;line-height:1">?</span>HELP &amp; SETTINGS</button>
       ${SERVER?'<button class="btn g" id="mFeedback" style="grid-column:1/-1;min-height:48px">SEND FEEDBACK<span class="small" style="font-family:var(--ui)">Found a bug or have an idea? Tell us</span></button>':''}
     </div>
@@ -2155,7 +2172,7 @@ function openMenu(){
   d.querySelector('#mBadges').onclick=()=>{ closeSheet(); setTab('badges'); };
   d.querySelector('#mHomes').onclick=()=>openHomes();
   d.querySelector('#mSound').onclick=()=>{ S.sound=!S.sound; save(); if(S.sound){ audio(); sfx('ui'); } openMenu(); };
-  d.querySelector('#mHelp').onclick=()=>openAbout();
+  d.querySelector('#mHelp').onclick=()=>openAbout(); d.querySelector('#mNews').onclick=()=>showWhatsNew();
 }
 /* ---- about ---- */
 function openAbout(){
@@ -2979,7 +2996,8 @@ let titleGone=false;
     if(f>=1||performance.now()-t0>8000){ document.getElementById('tLoad').hidden=true; document.getElementById('tTap').hidden=false; document.getElementById('ldT').textContent='READY'; layoutTitle(); T.onclick=go; T.addEventListener('keydown',go); return; }
     setTimeout(poll,60); })();
   function go(){ if(titleGone) return; titleGone=true; if(S.sound){ audio(); sfx('levelup'); } T.classList.add('out'); setTimeout(()=>T.remove(),500);
-    if(firstRun) setTimeout(()=>toast('Welcome to your pod! These two blobs are yours to look after.','heart'),700); goalTick(); }
+    if(firstRun) setTimeout(()=>toast('Welcome to your pod! These two blobs are yours to look after.','heart'),700); goalTick();
+    if(firstRun){ S.seenVer=VER; save(); } else if(S.seenVer!==VER) setTimeout(showWhatsNew,650); }
   if(new URLSearchParams(location.search).has('skipintro')){ titleGone=true; T.remove(); }
 })();
 document.getElementById('goal').onclick=openGoals;
