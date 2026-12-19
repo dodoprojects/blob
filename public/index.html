@@ -1162,14 +1162,14 @@ function step(dt,now){
         if(!o||!oa||o.hab!==b.hab||oa.toy||oa.lift||a.t>7000){ a.prey=null; a.state='idle'; a.t=0; a.wait=800; break; }
         const dx=oa.x-a.x, dy=(oa.y+.5)-a.y, d=Math.hypot(dx,dy); a.flip=dx<0; a.hop=Math.abs(Math.sin(a.t/110))*2.5;
         const sp=(b.adult?.03:.05)*dt; if(d>sp+1){ a.x+=dx/d*sp; a.y+=dy/d*sp; }
-        else { a.state='onhead'; a.t=0; a.hop=0; oa.state='idle'; oa.t=0; oa.wait=2600; oa.emote={k:'excl',until:now+600}; sfx('boing'); }
+        else { a.state='onhead'; a.t=0; a.hop=0; oa.state='idle'; oa.t=0; oa.wait=2600; oa.emote=null; oa.grumpUntil=now+2600; sfx('boing'); }
         break; }
       case 'onhead': { // ...and bounces on its head. The grown-up is not amused
         const o=S.blobs.find(z=>z.id===a.prey), oa=o&&actors[o.id];
         if(!o||!oa||oa.toy){ a.lift=0; a.prey=null; a.state='idle'; a.t=0; a.wait=800; break; }
-        oa.state='idle'; oa.t=0; a.x=oa.x+oa.ox; a.y=oa.y+.5; a.flip=oa.flip;
+        oa.state='idle'; oa.t=0; oa.emote=null; oa.ridden=now+150; a.x=oa.x+oa.ox; a.y=oa.y+.5; a.flip=oa.flip;
         a.lift=(FOOT-6+(oa.hop||0)); a.hop=Math.abs(Math.sin(a.t/150))*5;
-        if(a.t>500&&!a.annoyed){ a.annoyed=true; oa.emote={k:'angry',until:now+1600}; setLvl(o,'funAt',Math.max(0,funLvl(o)-12)); stat('pounces'); }
+        if(a.t>500&&!a.annoyed){ a.annoyed=true; oa.grumpUntil=now+2200; setLvl(o,'funAt',Math.max(0,funLvl(o)-12)); stat('pounces'); }
         if(a.t>1800){ a.annoyed=false; a.lift=0; a.hop=0; const [fx,fy]=nearFree(a.x+(Math.random()<.5?-12:12),a.y+3); a.x=fx; a.y=fy; a.state='idle'; a.t=0; a.wait=1500+Math.random()*2500; a.prey=null; a.emote={k:'note',until:now+1000}; setLvl(b,'funAt',funLvl(b)+10); oa.wait=600; }
         break; }
       case 'hatbox': { // rummage in the box, then pop the hat on (or put it back)
@@ -1383,13 +1383,37 @@ function heartEyes(key){
   }
   return HEARTEYES[key]=true;
 }
+const GRUMPEYES={};
+function grumpEyes(key){
+  if(key in GRUMPEYES) return GRUMPEYES[key];
+  if(!BLOBS[key]||!BLOBS[key+'|z']) return GRUMPEYES[key]=false;
+  const o=getImg(BLOBS[key]), z=getImg(BLOBS[key+'|z']); if(!o.naturalWidth||!z.naturalWidth) return false;
+  const W=o.naturalWidth, H=o.naturalHeight, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+  const co=mk(), go=co.getContext('2d'); go.drawImage(o,0,0); const cz=mk(), gz=cz.getContext('2d'); gz.drawImage(z,0,0);
+  const img=go.getImageData(0,0,W,H), q=img.data, Z=gz.getImageData(0,0,W,H).data, diff=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4; if(q[i+3]>100&&(q[i]!==Z[i]||q[i+1]!==Z[i+1]||q[i+2]!==Z[i+2])) diff.push([x,y]); }
+  if(diff.length<2||W<24) return GRUMPEYES[key]=false;
+  const xs=diff.map(p=>p[0]), mid=(Math.min(...xs)+Math.max(...xs))/2, eyes=[diff.filter(p=>p[0]<mid), diff.filter(p=>p[0]>=mid)];
+  const put=(x,y,c)=>{ if(x<0||y<0||x>=W||y>=H) return; const k=(y*W+x)*4; q[k]=c[0]; q[k+1]=c[1]; q[k+2]=c[2]; q[k+3]=255; }, INK=[20,16,42];
+  eyes.forEach((e,side)=>{ if(!e.length) return;
+    const x0=Math.min(...e.map(p=>p[0])), x1=Math.max(...e.map(p=>p[0])), y0=Math.min(...e.map(p=>p[1])), y1=Math.max(...e.map(p=>p[1]))+1;
+    for(let y=y0;y<=y1&&y<H;y++){ const f=(y*W+(x0-1))*4; for(let x=x0;x<=x1;x++){ const i=(y*W+x)*4, dark=q[i]+q[i+1]+q[i+2]<200, ch=diff.some(p=>p[0]===x&&p[1]===y);
+      if(q[i+3]>100&&(dark||ch)){ q[i]=q[f]; q[i+1]=q[f+1]; q[i+2]=q[f+2]; } } }
+    const L=Math.floor((x0+x1)/2), s=side?-1:1, ox=side?L+1:L; // ox is the eye's outer column; s points towards the middle of the face
+    for(let y=y1-2;y<=y1;y++){ put(L,y,INK); put(L+1,y,INK); }           // half-shut eyes: just the bottom of each eye
+    put(ox-s,y1-4,INK); put(ox,y1-3,INK); put(ox+s,y1-3,INK); put(ox+2*s,y1-2,INK); // a cross lid sloping down towards the middle
+  });
+  const c=mk(); c.getContext('2d').putImageData(img,0,0); BLOBS[key+'|g']=c.toDataURL();
+  return GRUMPEYES[key]=true;
+}
 function drawBlob(b,a,now){
   const foot=b.adult?FOOT:BFOOT, lift=a.lift||0, isCosmic=b.adult&&(b.pattern==='Cosmic'||b.pattern==='Diamond'||b.pattern==='Bubble');
   const sw=Math.round((b.adult?22:15)-a.hop*(lift?0.6:1.2)), cx=Math.round(a.x+a.ox), gy=Math.round(a.y-lift);
   if(lift){ ctx.fillStyle='rgba(8,6,24,.30)'; ctx.fillRect(cx-sw/2+2,gy-2,sw-4,3); ctx.fillRect(cx-sw/2,gy-1,sw,1); }
   const closed=a.state==='sleep'||now<a.blinkUntil, sad=!closed&&isSad(b);
   const base=(b.adult?b.pattern:'Baby')+'|'+b.colour, smitten=b.adult&&!closed&&now<(a.loveEyes||0)&&heartEyes(base); // babies keep their normal eyes
-  const key=smitten?base+(((now+a.phase)%900)<170?'|h2':'|h'):base+(closed?'|z':sad?'|s':''); const src=BLOBS[key]; if(!src) return; let im=tinted(src,TH())||getImg(src); if(!im||!im.width) return;
+  const grumpy=!smitten&&b.adult&&!closed&&now<(a.grumpUntil||0)&&grumpEyes(base);
+  const key=smitten?base+(((now+a.phase)%900)<170?'|h2':'|h'):grumpy?base+'|g':base+(closed?'|z':sad?'|s':''); const src=BLOBS[key]; if(!src) return; let im=tinted(src,TH())||getImg(src); if(!im||!im.width) return;
   const cl=cleanLvl(b); if(cl<55&&im.getContext&&!isSpecial(b.pattern)) im=dirty(im,cl<28?2:1,key+TH());
   let sx=1,sy=1;
   if(a.land>0){ sx=34/32; sy=30/32; }
@@ -1531,6 +1555,7 @@ function draw(now){
   for(const s of stars){ s.trail.forEach(([x,y],i)=>{ ctx.fillStyle=`rgba(255,240,180,${i/s.trail.length*.7})`; px(x/ES,y/ES); }); ctx.fillStyle='#FFFFFF'; px(s.x/ES-1,s.y/ES,3,1); px(s.x/ES,s.y/ES-1,1,3); ctx.fillStyle='#FFE98A'; px(s.x/ES,s.y/ES); }
   ctx.restore();
   for(const b of HB()){ const a=actorFor(b), bx=bodyBox(b,a); const top=Math.round(bx.y0);
+    if(now<(a.ridden||0)) continue; // a baby is sitting on this one's head: nothing drawn above it
     if(a.emote&&now<a.emote.until){ const bob=Math.round(Math.sin(t*6)); { const e=EMOTE[a.emote.k]; ctx.drawImage(e,snap(a.x-e.width*ES/2+2),snap(top-e.height*ES-1+bob*ES),e.width*ES,e.height*ES); } }
     else if(a.state!=='sleep'){ const ic=needIcon(b); if(ic){ const bob=Math.round(Math.sin(t*3+a.phase)); ctx.drawImage(ic,snap(a.x-ic.width*ES/2+2),snap(top-ic.height*ES-1+bob*ES),ic.width*ES,ic.height*ES); } }
     if(b.id===selectedId&&(dockId||document.querySelector('.scrim'))){ const bob=Math.round(Math.sin(t*5)*1.5), x=Math.round(a.x/ES), y=Math.round(top/ES)-6+bob; ctx.save(); ctx.scale(ES,ES);
@@ -1708,7 +1733,8 @@ function closeSheet(){ const s=document.querySelector('.scrim'); if(s) s.remove(
 /* ---- version log: shown once at game start whenever there's a new version. Add a new entry at the top for every update. ---- */
 const CHANGELOG=[
   {v:'0.9.1', date:'19 Dec 2026', items:[
-    'Blobs in love now get heart eyes for a little while' ]},
+    'Blobs in love now get heart eyes for a little while',
+    'When a cheeky baby bounces on a grown-up\'s head, you can now see it properly, and the grown-up looks suitably grumpy' ]},
   {v:'0.9.0', date:'18 Dec 2026', items:[
     'Six new race courses, one for each league, each with its own scenery and finish line',
     'Boosting in a race now leaves a golden trail. Winners celebrate at the finish',
