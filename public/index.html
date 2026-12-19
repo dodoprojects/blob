@@ -1388,7 +1388,7 @@ function drawBlob(b,a,now){
   const sw=Math.round((b.adult?22:15)-a.hop*(lift?0.6:1.2)), cx=Math.round(a.x+a.ox), gy=Math.round(a.y-lift);
   if(lift){ ctx.fillStyle='rgba(8,6,24,.30)'; ctx.fillRect(cx-sw/2+2,gy-2,sw-4,3); ctx.fillRect(cx-sw/2,gy-1,sw,1); }
   const closed=a.state==='sleep'||now<a.blinkUntil, sad=!closed&&isSad(b);
-  const base=(b.adult?b.pattern:'Baby')+'|'+b.colour, smitten=!closed&&now<(a.loveEyes||0)&&heartEyes(base);
+  const base=(b.adult?b.pattern:'Baby')+'|'+b.colour, smitten=b.adult&&!closed&&now<(a.loveEyes||0)&&heartEyes(base); // babies keep their normal eyes
   const key=smitten?base+(((now+a.phase)%900)<170?'|h2':'|h'):base+(closed?'|z':sad?'|s':''); const src=BLOBS[key]; if(!src) return; let im=tinted(src,TH())||getImg(src); if(!im||!im.width) return;
   const cl=cleanLvl(b); if(cl<55&&im.getContext&&!isSpecial(b.pattern)) im=dirty(im,cl<28?2:1,key+TH());
   let sx=1,sy=1;
