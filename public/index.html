@@ -1124,7 +1124,7 @@ function socialise(b,a,o,oa){
   const free=S.incubators.findIndex(x=>!x), nowMs=Date.now();
   if(b.adult&&o.adult&&free>=0&&happy(b)>75&&happy(o)>75&&(!b.loveAt||nowMs-b.loveAt>LOVE_COOLDOWN*pmul(b,'love'))&&(!o.loveAt||nowMs-o.loveAt>LOVE_COOLDOWN*pmul(o,'love'))&&Math.random()<.07/pmul(b,'love')){
     b.loveAt=o.loveAt=nowMs; const c=childOf(b,o); { const du=hatchTime(c.colour,c.pattern); S.incubators[free]={colour:c.colour,pattern:c.pattern,readyAt:nowMs+du,dur:du,parents:[b.name,o.name],natural:true,st:inheritStats(b,o),trait:childTrait(b,o)}; } save();
-    for(const [x,xa] of both){ xa.state='love'; xa.t=0; xa.emote={k:'heart',until:now+2200}; }
+    for(const [x,xa] of both){ xa.state='love'; xa.t=0; xa.emote={k:'heart',until:now+2200}; xa.loveEyes=now+12000; }
     for(let i=0;i<10;i++) fx.push({k:'heart',x:(a.x+oa.x)/2-3+(Math.random()-.5)*20,y:Math.min(a.y,oa.y)-(30+Math.random()*8)*ES,vx:(Math.random()-.5)*20,vy:-12-Math.random()*16,life:1400});
     stat('loves'); sfx('love'); toast(`${b.name} and ${o.name} fell in love! A baby is on the way.`,'heart'); return; }
   const r=Math.random(), adultsOnly=b.adult&&o.adult;
@@ -1140,6 +1140,7 @@ function step(dt,now){
   for(const b of HB()){
     const a=actorFor(b); a.t+=dt; if(a.land>0) a.land-=dt; if(a.pop>0) a.pop-=dt; a.ox=0; a.lift=0;
     if(now>a.blinkAt){ a.blinkUntil=now+130; a.blinkAt=now+2200+Math.random()*4200; }
+    if(now<(a.loveEyes||0)&&a.state!=='love'&&Math.random()<dt/1300) fx.push({k:'heart',x:a.x-3+(Math.random()-.5)*6,y:a.y-(b.adult?30:18)*ES,vx:(Math.random()-.5)*8,vy:-14,life:900});
     switch(a.state){
       case 'idle': a.hop=Math.max(0,a.hop-dt/30); if(a.toy) leaveToy(b,a); if(a.t>a.wait) chooseAction(b,a,W); break;
       case 'mope': a.hop=0; if(Math.random()<dt/2600) fx.push({k:'tear',x:a.x+(Math.random()<.5?-4:3),y:a.y-(b.adult?14:8)*ES,vx:0,vy:10,g:30,life:500});
@@ -1347,12 +1348,48 @@ const HEADTOP=new Map();
 function headTop(im){ const k=im.src||im; if(HEADTOP.has(k)) return HEADTOP.get(k); const set=v=>(HEADTOP.set(k,v),v); try{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); const d=g.getImageData(0,0,c.width,c.height).data;
   for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++) if(d[(y*c.width+x)*4+3]>100) return set(y); }catch(e){} return set(4); }
 let _glint=null; function glintCtx(w,h){ if(!_glint){ const c=document.createElement('canvas'); _glint=c.getContext('2d'); } if(_glint.canvas.width!==w||_glint.canvas.height!==h){ _glint.canvas.width=w; _glint.canvas.height=h; } return _glint; }
+/* heart eyes: made from each blob's own sprite. The eyes are the pixels that change between its open and closed versions;
+   they're painted over with the body colour and two little pixel hearts go on top (a big one and a small one for the heartbeat). */
+const HEARTEYES={};
+const HEART_BIG=['.r.r.','rwrrr','rrrrd','.rrd.','..d..'], HEART_SM=['r.r','rrr','.d.'];
+function heartEyes(key){
+  if(key in HEARTEYES) return HEARTEYES[key];
+  if(!BLOBS[key]||!BLOBS[key+'|z']) return HEARTEYES[key]=false;
+  const o=getImg(BLOBS[key]), z=getImg(BLOBS[key+'|z']); if(!o.naturalWidth||!z.naturalWidth) return false;
+  const W=o.naturalWidth, H=o.naturalHeight, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+  const co=mk(), go=co.getContext('2d'); go.drawImage(o,0,0); const cz=mk(), gz=cz.getContext('2d'); gz.drawImage(z,0,0);
+  const A=go.getImageData(0,0,W,H), Z=gz.getImageData(0,0,W,H).data, d=A.data, diff=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4; if(d[i+3]>100&&(d[i]!==Z[i]||d[i+1]!==Z[i+1]||d[i+2]!==Z[i+2])) diff.push([x,y]); }
+  if(diff.length<2) return HEARTEYES[key]=false;
+  const xs=diff.map(p=>p[0]), mid=(Math.min(...xs)+Math.max(...xs))/2, eyes=[diff.filter(p=>p[0]<mid), diff.filter(p=>p[0]>=mid)];
+  const big=W>=24, out={};
+  for(const v of ['h','h2']){
+    const img=new ImageData(new Uint8ClampedArray(d),W,H), q=img.data;
+    const hxOf=e=>{ const x0=Math.min(...e.map(p=>p[0])), x1=Math.max(...e.map(p=>p[0])), hw=((big&&v==='h')?HEART_BIG:HEART_SM)[0].length; return Math.round((x0+x1)/2+(e===eyes[0]?-1:1)-(hw-1)/2); };
+    const gapX=(eyes[0].length&&eyes[1].length)?hxOf(eyes[0])+((big&&v==='h')?HEART_BIG:HEART_SM)[0].length:-99;
+    for(const e of eyes){ if(!e.length) continue;
+      const x0=Math.min(...e.map(p=>p[0])), x1=Math.max(...e.map(p=>p[0])), y0=Math.min(...e.map(p=>p[1])), y1=Math.max(...e.map(p=>p[1]))+(big?2:1);
+      // paint the eye out: dark or changing pixels in the eye box take the colour of the body just left of the box
+      for(let y=y0;y<=y1&&y<H;y++){ const f=(y*W+(x0-1))*4; for(let x=x0;x<=x1;x++){ const i=(y*W+x)*4, dark=q[i]+q[i+1]+q[i+2]<200, ch=diff.some(p=>p[0]===x&&p[1]===y);
+        if(q[i+3]>100&&(dark||ch)){ q[i]=q[f]; q[i+1]=q[f+1]; q[i+2]=q[f+2]; } } }
+      // each heart sits a pixel further out than the eye so the two stay apart, with a dark outline like the rest of the art
+      const art=(big&&v==='h')?HEART_BIG:HEART_SM, hw=art[0].length, cx=(x0+x1)/2+(e===eyes[0]?-1:1), hx=Math.round(cx-(hw-1)/2), hy=y0+(art.length<HEART_BIG.length&&big?1:0);
+      const cells=[]; art.forEach((row,j)=>[...row].forEach((ch,i2)=>{ if(ch!=='.') cells.push([hx+i2,hy+j,ch]); }));
+      const has=(x,y)=>cells.some(c=>c[0]===x&&c[1]===y), put=(x,y,c)=>{ if(x<0||y<0||x>=W||y>=H) return; const k=(y*W+x)*4; q[k]=c[0]; q[k+1]=c[1]; q[k+2]=c[2]; q[k+3]=255; };
+      if(big) for(const [x,y] of cells) for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]) if(!has(x+ox,y+oy)&&!(e!==eyes[0]&&ox<0&&x+ox===gapX)&&!(e===eyes[0]&&ox>0&&x+ox===gapX)) put(x+ox,y+oy,[20,16,42]);
+      for(const [x,y,ch] of cells) put(x,y,ch==='w'?[255,255,255]:ch==='d'?[196,30,64]:[255,64,96]);
+    }
+    const c=mk(); c.getContext('2d').putImageData(img,0,0); BLOBS[key+'|'+v]=c.toDataURL();
+  }
+  return HEARTEYES[key]=true;
+}
 function drawBlob(b,a,now){
   const foot=b.adult?FOOT:BFOOT, lift=a.lift||0, isCosmic=b.adult&&(b.pattern==='Cosmic'||b.pattern==='Diamond'||b.pattern==='Bubble');
   const sw=Math.round((b.adult?22:15)-a.hop*(lift?0.6:1.2)), cx=Math.round(a.x+a.ox), gy=Math.round(a.y-lift);
   if(lift){ ctx.fillStyle='rgba(8,6,24,.30)'; ctx.fillRect(cx-sw/2+2,gy-2,sw-4,3); ctx.fillRect(cx-sw/2,gy-1,sw,1); }
   const closed=a.state==='sleep'||now<a.blinkUntil, sad=!closed&&isSad(b);
-  const key=(b.adult?b.pattern:'Baby')+'|'+b.colour+(closed?'|z':sad?'|s':''); const src=BLOBS[key]; if(!src) return; let im=tinted(src,TH())||getImg(src); if(!im||!im.width) return;
+  const base=(b.adult?b.pattern:'Baby')+'|'+b.colour, smitten=!closed&&now<(a.loveEyes||0)&&heartEyes(base);
+  const key=smitten?base+(((now+a.phase)%900)<170?'|h2':'|h'):base+(closed?'|z':sad?'|s':''); const src=BLOBS[key]; if(!src) return; let im=tinted(src,TH())||getImg(src); if(!im||!im.width) return;
   const cl=cleanLvl(b); if(cl<55&&im.getContext&&!isSpecial(b.pattern)) im=dirty(im,cl<28?2:1,key+TH());
   let sx=1,sy=1;
   if(a.land>0){ sx=34/32; sy=30/32; }
@@ -1670,6 +1707,8 @@ let openBlobId=null, miniRaf=0;
 function closeSheet(){ const s=document.querySelector('.scrim'); if(s) s.remove(); openBlobId=null; cancelAnimationFrame(miniRaf); const app=document.getElementById('app'); app.scrollTop=0; app.scrollLeft=0; }
 /* ---- version log: shown once at game start whenever there's a new version. Add a new entry at the top for every update. ---- */
 const CHANGELOG=[
+  {v:'0.9.1', date:'19 Dec 2026', items:[
+    'Blobs in love now get heart eyes for a little while' ]},
   {v:'0.9.0', date:'18 Dec 2026', items:[
     'Six new race courses, one for each league, each with its own scenery and finish line',
     'Boosting in a race now leaves a golden trail. Winners celebrate at the finish',
